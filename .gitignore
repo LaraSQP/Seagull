@@ -1,0 +1,47 @@
+# Packaged extension files
+*.vsix
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# npm config can contain access tokens
+.npmrc
+
+# Installed dependencies used only for development/building
+node_modules/
+
+# Ignore root-level dot folders and their contents
+.*/**
+
+# --- Database dumps and backups (can contain credentials)
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.orig
+
+# Dot folder exceptions
+!.vscode/
+!.vscode/**
+!.github/
+!.github/**
+
+# Compiled output
+out/
+
+# Logs
+*.log
+error_log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+

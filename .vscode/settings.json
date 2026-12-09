@@ -1,0 +1,76 @@
+{
+	"zebra.folders": {
+		".vscode"         : "zebra.color1",
+		"media"           : "zebra.color1",
+		"src"             : "zebra.color2",
+		"src/webview"     : "zebra.color2",
+		"node_modules"    : "zebra.color3",
+		".devCodeTracker" : "zebra.color3"
+	},
+	"workbench.colorCustomizations": {
+		"zebra.color1" : "#a9c3d8",
+		"zebra.color2" : "#9fd300",
+		"zebra.color3" : "#c15d00"
+	},
+
+	"search.exclude": {
+		"**/node_modules" : true,
+		"**/out"          : true,
+		"**/..out"        : true,
+		"**/.git"         : true
+	},
+
+	"codealign.separators"           : [":", "="],
+	"codealign.commentSeparators"    : ["//", "#", "--"],
+	"codealign.smartAlign.multiPass" : true,
+
+	"[typescript]": {
+		"editor.defaultFormatter": "vscode.typescript-language-features"
+	},
+	"[javascript]": {
+		"editor.defaultFormatter": "vscode.typescript-language-features"
+	},
+	"[css]": {
+		"editor.defaultFormatter": "vscode.css-language-features"
+	},
+
+	"editor.insertSpaces"      : false,
+	"editor.detectIndentation" : false,
+	"editor.tabSize"           : 4,
+	"editor.formatOnPaste"     : true,
+
+	"css.format.enable"                       : true,
+	"css.format.preserveNewLines"             : true,
+	"css.format.braceStyle"                   : "expand",
+	"css.format.newlineBetweenRules"          : true,
+	"css.format.newlineBetweenSelectors"      : true,
+	"css.format.spaceAroundSelectorSeparator" : true,
+
+	"js/ts.format.enabled"                                                    : true,
+	"js/ts.format.insertSpaceAfterCommaDelimiter"                             : true,
+	"js/ts.format.insertSpaceAfterOpeningAndBeforeClosingNonemptyBraces"      : true,
+	"js/ts.format.insertSpaceAfterOpeningAndBeforeClosingNonemptyBrackets"    : true,
+	"js/ts.format.insertSpaceAfterOpeningAndBeforeClosingNonemptyParenthesis" : true,
+	"js/ts.format.insertSpaceBeforeAndAfterBinaryOperators"                   : true,
+	"js/ts.format.placeOpenBraceOnNewLineForFunctions"                        : true,
+	"js/ts.format.placeOpenBraceOnNewLineForControlBlocks"                    : true,
+	"js/ts.format.semicolons"                                                 : "insert",
+	"js/ts.format.insertSpaceAfterSemicolonInForStatements"                   : true,
+	"js/ts.format.insertSpaceAfterKeywordsInControlFlowStatements"            : false,
+	"js/ts.format.indentSwitchCase"                                           : true,
+
+	"seagull.categoryOrder": [
+		"functions",
+		"events",
+		"classes",
+		"interfaces",
+		"types",
+		"namespaces",
+		"variables",
+		"constants",
+		"data",
+		"other"
+	],
+
+	"cSpell.words": ["Seagull", "Seagull", "vscodeignore"]
+}
