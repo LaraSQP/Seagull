@@ -22,18 +22,62 @@ const DEFAULT_CATEGORY_ORDER =
 // Called when the Seagull view is opened
 export async function activate( context: vscode.ExtensionContext )
 {
-	// Initialize the workspace category order when it is not already configured
-	const configuration        = vscode.workspace.getConfiguration();
-	const categoryOrderSetting = configuration.inspect<string[]>( 'seagull.categoryOrder' );
-
-	if( categoryOrderSetting?.workspaceValue === undefined
-		&& vscode.workspace.workspaceFolders != null )
+	// Offer to add the default settings to the workspace once
+	if( vscode.workspace.workspaceFolders != null &&
+		context.globalState.get<boolean>( "seagull.offerMade" ) != true )
 	{
-		await configuration.update( 'seagull.categoryOrder', DEFAULT_CATEGORY_ORDER, vscode.ConfigurationTarget.Workspace );
+		const configuration = vscode.workspace.getConfiguration();
+
+		const categoryOrderSetting = configuration.inspect<string[]>(
+			'seagull.categoryOrder'
+		);
+
+		const hidePropertiesAndFieldsSetting = configuration.inspect<boolean>(
+			'seagull.hidePropertiesAndFields'
+		);
+
+		// Only offer the setup if at least one setting is missing
+		if( categoryOrderSetting?.workspaceValue === undefined ||
+			hidePropertiesAndFieldsSetting?.workspaceValue === undefined )
+		{
+			// Ask the user; the result is undefined if the popup is closed with X
+			const choice = await vscode.window.showInformationMessage(
+				"Seagull setup: Add the default settings to your workspace settings.json?",
+				"Add settings",
+				"No thanks"
+			);
+
+			// Any answer, including closing the popup, means never ask again
+			await context.globalState.update( "seagull.offerMade", true );
+
+			if( choice == "Add settings" )
+			{
+				// Add the default category order if it is not already configured
+				if( categoryOrderSetting?.workspaceValue === undefined )
+				{
+					await configuration.update(
+						'seagull.categoryOrder',
+						DEFAULT_CATEGORY_ORDER,
+						vscode.ConfigurationTarget.Workspace
+					);
+				}
+
+				// Add the default implementation detail setting if it is not already configured
+				if( hidePropertiesAndFieldsSetting?.workspaceValue === undefined )
+				{
+					await configuration.update(
+						'seagull.hidePropertiesAndFields',
+						false,
+						vscode.ConfigurationTarget.Workspace
+					);
+				}
+			}
+		}
 	}
 
 	// Retrieve the configured category order
-	let categoryOrder = getCategoryOrder( configuration );
+	const configuration = vscode.workspace.getConfiguration();
+	let categoryOrder   = getCategoryOrder( configuration );
 
 	// Initialize the debug output channel
 	InitializeDebugOutput();
