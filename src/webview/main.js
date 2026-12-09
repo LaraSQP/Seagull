@@ -960,7 +960,7 @@ outline.addEventListener( 'keydown', event =>
 		return;
 	}
 
-	const next = ( current < 0 ) ? 0 : Math.max( 0, Math.min( rows.length - 1, current + ( event.key === 'ArrowDown' ? 1 : -1 ) ) );
+	const next = ( current == -1 ) ? 0 : ( current + ( event.key === 'ArrowDown' ? 1 : -1 ) + rows.length ) % rows.length;
 
 	rows[ next ].focus();
 } );
@@ -1050,17 +1050,20 @@ search.addEventListener( 'keydown', event =>
 	{
 		// No shift key pressed (necessarily), otherwise, replace the else with the line below
 		//	else if( event.shiftKey == false )
+
+		// Move keyboard focus to the selected symbol or the first visible symbol
 		if( ( event.key == 'ArrowUp' ) || ( event.key == 'ArrowDown' ) )
 		{
-			// Move keyboard focus to the first visible symbol
-			event.preventDefault();
-
 			const rows = Array.from( outline.querySelectorAll( '.tree-row.clickable' ) )
 				.filter( row => row.getClientRects().length > 0 );
 
 			if( rows.length > 0 )
 			{
-				rows[ 0 ].focus();
+				const selected = rows.find( row => row.dataset.symbolKey === selectedKey );
+
+				event.preventDefault();
+
+				( selected ?? rows[ 0 ] ).focus();
 			}
 		}
 	}

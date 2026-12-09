@@ -56,6 +56,9 @@ export async function activate( context: vscode.ExtensionContext )
 	// Identify the latest symbol inspection
 	let inspectionId = 0;
 
+	// Track the document currently displayed in the outline
+	let currentDocumentUri = '';
+
 	// Debounce document-change inspections
 	let changeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -71,9 +74,14 @@ export async function activate( context: vscode.ExtensionContext )
 		const currentInspection = ++inspectionId;
 		const documentUri       = editor.document.uri.toString();
 
-		// Clear the previous document's outline and display the inspection status
-		provider.setSymbols( [], documentUri );
-		provider.setStatus( 'Waiting for symbols...' );
+		// Clear the outline only when switching to another document
+		if( documentUri !== currentDocumentUri )
+		{
+			currentDocumentUri = documentUri;
+
+			provider.setOutline( [], 'Waiting for symbols...', documentUri );
+		}
+
 		provider.setActivePosition( documentUri, editor.selection.active );
 
 		// Retry with increasing delays while symbols are unavailable
@@ -114,8 +122,6 @@ export async function activate( context: vscode.ExtensionContext )
 			{
 				break;
 			}
-
-			provider.setStatus( 'Waiting for symbols...' );
 		}
 
 		// Ignore results from an outdated inspection
@@ -132,8 +138,7 @@ export async function activate( context: vscode.ExtensionContext )
 		const sorted = sortOutlineSymbols( roots, categoryOrder );
 
 		// Update the Webview and display a message if no symbols were found
-		provider.setSymbols( sorted, documentUri );
-		provider.setStatus( symbols != null && symbols.length > 0 ? '' : 'No symbols found' );
+		provider.setOutline( sorted, symbols != null && symbols.length > 0 ? '' : 'No symbols found', documentUri );
 
 		DebugLog( `Document: ${editor.document.fileName}` );
 

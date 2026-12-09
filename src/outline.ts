@@ -256,23 +256,12 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 		webviewView.webview.html = this.getHtml( webviewView.webview );
 	}
 
-	// Store the latest outline symbols
-	setSymbols( symbols: OutlineSymbol[], documentUri?: string ): void
+	// Store the latest outline symbols and status
+	setOutline( symbols: OutlineSymbol[], status: string, documentUri: string ): void
 	{
-		this.symbols = symbols;
-
-		if( documentUri !== undefined )
-		{
-			this.documentUri = documentUri;
-		}
-
-		this.sendSymbols();
-	}
-
-	// Update the status message
-	setStatus( status: string ): void
-	{
-		this.status = status;
+		this.symbols     = symbols;
+		this.status      = status;
+		this.documentUri = documentUri;
 
 		this.sendSymbols();
 	}
