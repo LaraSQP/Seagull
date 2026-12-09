@@ -325,7 +325,3 @@ function getCategoryOrder( configuration: vscode.WorkspaceConfiguration ): strin
 		...DEFAULT_CATEGORY_ORDER.filter( category => validOrder.includes( category ) == false )
 	];
 }
-
-// Called when the extension is deactivated
-export function deactivate() { }
-

@@ -24,25 +24,28 @@ const historyEnabledCheckbox = document.getElementById( 'history-enabled' );
 const historyStatus          = document.getElementById( 'history-status' );
 const historyExplanation     = document.getElementById( 'history-explanation' );
 
+let symbols       = [];
+let documentUri   = '';
+let outlineStatus = '';
 
-let symbols                   = [];
-let documentUri               = '';
-let activePosition            = null;
-let selectedKey               = '';
-let selectedKeys              = new Set();
-let selectionAnchor           = '';
-let pendingNavigationKey      = '';
-let outlineStatus             = '';
-let expandedState             = new Map();
-let filterHistory             = [];
-let filterHistoryLimit        = 50;
-let historyIndex              = -1;
-let historyDraft              = '';
-let filterHistoryEnabled      = true;
-let searchMode                = 'substring';
-let includeDetails            = false;
-let regexWorker               = null;
-let regexRequestId            = 0;
+let activePosition       = null;
+let selectedKey          = '';
+let selectedKeys         = new Set();
+let selectionAnchor      = '';
+let pendingNavigationKey = '';
+
+let expandedState = new Map();
+
+let filterHistory        = [];
+let filterHistoryLimit   = 50;
+let historyIndex         = -1;
+let filterHistoryEnabled = true;
+
+let searchMode     = 'substring';
+let includeDetails = false;
+let regexWorker    = null;
+let regexRequestId = 0;
+
 let showImplementationDetails = false;
 let hidePropertiesAndFields   = false;
 
@@ -1350,7 +1353,6 @@ search.addEventListener( 'keydown', event =>
 
 			if( historyIndex == -1 )
 			{
-				historyDraft = search.value;
 				historyIndex = filterHistory.length - 1;
 			}
 			else
@@ -1386,9 +1388,6 @@ search.addEventListener( 'keydown', event =>
 	}
 	else
 	{
-		// No shift key pressed (necessarily), otherwise, replace the else with the line below
-		//	else if( event.shiftKey == false )
-
 		// Move keyboard focus to the selected symbol or the first visible symbol
 		if( ( event.key == 'ArrowUp' ) || ( event.key == 'ArrowDown' ) )
 		{
