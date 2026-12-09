@@ -338,7 +338,7 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				<meta name    = "viewport" content="width=device-width, initial-scale=1.0">
 
 				<meta http-equiv = "Content-Security-Policy"
-					content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}'; worker-src ${webview.cspSource}; object-src 'none'; base-uri 'none';">
+					content="default-src 'none'; connect-src ${webview.cspSource}; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}'; worker-src blob:; object-src 'none'; base-uri 'none';">
 
 				<link href = "${codiconsUri}" rel="stylesheet">
 				<link href = "${styleUri}" rel="stylesheet">

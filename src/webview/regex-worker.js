@@ -5,7 +5,7 @@ self.addEventListener( 'message', event =>
 
 	try
 	{
-		const regex   = new RegExp( query, 'i' );
+		const regex   = new RegExp( query );
 		const matches = [];
 
 		for( const symbol of symbols )

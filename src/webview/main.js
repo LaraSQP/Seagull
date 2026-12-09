@@ -97,75 +97,100 @@ function getRegexSearchEntries( items, parentPath = '' )
 }
 
 // Run regular expression matching in a separate Web Worker
-function filterSymbolsWithWorker( query, requestId )
+async function filterSymbolsWithWorker( query, requestId )
 {
-	return new Promise( resolve =>
+	if( regexWorker != null )
 	{
-		if( regexWorker != null )
+		regexWorker.terminate();
+
+		regexWorker = null;
+	}
+
+	let workerUrl = '';
+	let worker    = null;
+
+	try
+	{
+		const response = await fetch( document.body.dataset.regexWorker );
+
+		if( response.ok == false )
 		{
-			regexWorker.terminate();
+			return { error: 'Unable to load regular expression search' };
 		}
 
-		let worker;
+		const source = await response.text();
+		const blob   = new Blob( [ source ], { type: 'text/javascript' } );
 
-		try
-		{
-			worker = new Worker( document.body.dataset.regexWorker );
-		}
-		catch( error )
-		{
-			regexWorker = null;
-
-			resolve( { error: 'Unable to start regular expression search' } );
-
-			return;
-		}
+		workerUrl = URL.createObjectURL( blob );
+		worker    = new Worker( workerUrl );
 
 		regexWorker = worker;
 
-		let finished = false;
-
-		const timeout = setTimeout( () =>
+		return await new Promise( resolve =>
 		{
-			finish( { error: 'Regular expression took too long' } );
-		}, 200 );
+			let finished = false;
 
-		const finish = result =>
-		{
-			if( finished == true )
+			const timeout = setTimeout( () =>
 			{
-				return;
-			}
+				finish( { error: 'Regular expression took too long' } );
+			}, 200 );
 
-			finished = true;
+			const finish = result =>
+			{
+				if( finished == true )
+				{
+					return;
+				}
 
-			clearTimeout( timeout );
+				finished = true;
 
+				clearTimeout( timeout );
+				worker.terminate();
+				URL.revokeObjectURL( workerUrl );
+
+				if( regexWorker === worker )
+				{
+					regexWorker = null;
+				}
+
+				resolve( result );
+			};
+
+			worker.addEventListener( 'message', event =>
+			{
+				if( event.data.id == requestId )
+				{
+					finish( event.data );
+				}
+			} );
+
+			worker.addEventListener( 'error', () =>
+			{
+				finish( { error: 'Unable to run regular expression' } );
+			} );
+
+			worker.postMessage( { id: requestId, query, symbols: getRegexSearchEntries( symbols ) } );
+		} );
+	}
+	catch( error )
+	{
+		if( worker != null )
+		{
 			worker.terminate();
+		}
 
-			if( regexWorker === worker )
-			{
-				regexWorker = null;
-			}
-
-			resolve( result );
-		};
-
-		worker.addEventListener( 'message', event =>
+		if( workerUrl != '' )
 		{
-			if( event.data.id == requestId )
-			{
-				finish( event.data );
-			}
-		} );
+			URL.revokeObjectURL( workerUrl );
+		}
 
-		worker.addEventListener( 'error', () =>
+		if( regexWorker === worker )
 		{
-			finish( { error: 'Unable to run regular expression' } );
-		} );
+			regexWorker = null;
+		}
 
-		worker.postMessage( { id: requestId, query, symbols: getRegexSearchEntries( symbols ) } );
-	} );
+		return { error: 'Unable to start regular expression search' };
+	}
 }
 
 // Filter symbols, preserve their qualified names, and promote matching descendants of non-matching parents
@@ -836,7 +861,7 @@ function renderOutline()
 			if( result.error != null )
 			{
 				renderOutlineResults( [], query, result.error );
-				
+
 				return;
 			}
 
