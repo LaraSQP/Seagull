@@ -37,6 +37,8 @@ let historyDraft         = '';
 let filterHistoryEnabled = true;
 let searchMode           = 'substring';
 let includeDetails       = false;
+let regexWorker          = null;
+let regexRequestId       = 0;
 
 // Initialize and attach the context menu to the document
 contextMenu.id     = 'context-menu';
@@ -75,31 +77,115 @@ const symbolVisuals = {
 	25 : [ 'symbol-type-parameter', 'typeParameter' ]
 };
 
+// Flatten the symbol tree into entries for regular expression matching
+function getRegexSearchEntries( items, parentPath = '' )
+{
+	const entries = [];
+
+	for( const [ index, symbol ] of items.entries() )
+	{
+		const id = ( parentPath == '' ) ? index.toString() : `${parentPath}.${index}`;
+
+		const name   = ( includeDetails == true ) ? symbol.name               : symbol.name.split( '(' )[ 0 ].trim();
+		const detail = ( includeDetails == true ) ? ( symbol.detail ?? '' ) : '';
+
+		entries.push( { id, name, detail } );
+		entries.push( ...getRegexSearchEntries( symbol.children, id ) );
+	}
+
+	return entries;
+}
+
+// Run regular expression matching in a separate Web Worker
+function filterSymbolsWithWorker( query, requestId )
+{
+	return new Promise( resolve =>
+	{
+		if( regexWorker != null )
+		{
+			regexWorker.terminate();
+		}
+
+		let worker;
+
+		try
+		{
+			worker = new Worker( document.body.dataset.regexWorker );
+		}
+		catch( error )
+		{
+			regexWorker = null;
+
+			resolve( { error: 'Unable to start regular expression search' } );
+
+			return;
+		}
+
+		regexWorker = worker;
+
+		let finished = false;
+
+		const timeout = setTimeout( () =>
+		{
+			finish( { error: 'Regular expression took too long' } );
+		}, 200 );
+
+		const finish = result =>
+		{
+			if( finished == true )
+			{
+				return;
+			}
+
+			finished = true;
+
+			clearTimeout( timeout );
+
+			worker.terminate();
+
+			if( regexWorker === worker )
+			{
+				regexWorker = null;
+			}
+
+			resolve( result );
+		};
+
+		worker.addEventListener( 'message', event =>
+		{
+			if( event.data.id == requestId )
+			{
+				finish( event.data );
+			}
+		} );
+
+		worker.addEventListener( 'error', () =>
+		{
+			finish( { error: 'Unable to run regular expression' } );
+		} );
+
+		worker.postMessage( { id: requestId, query, symbols: getRegexSearchEntries( symbols ) } );
+	} );
+}
+
 // Filter symbols, preserve their qualified names, and promote matching descendants of non-matching parents
-function filterSymbols( items, query, parentQualifiedName = '', matchMode = 'substring', regex = null, includeDetails = false )
+function filterSymbols( items, query, parentQualifiedName = '', matchMode = 'substring', includeDetails = false, regexMatches = null, parentPath = '' )
 {
 	const results         = [];
 	const normalizedQuery = query.toLowerCase();
 
-	// Compile the regular expression once and pass it through recursive calls
-	if( matchMode == 'regex' && regex == null )
+	for( const [ index, symbol ] of items.entries() )
 	{
-		try
-		{
-			regex = new RegExp( query, 'i' );
-		}
-		catch( error )
-		{
-			return [];
-		}
-	}
+		const symbolPath = ( parentPath == '' ) ? index.toString() : `${parentPath}.${index}`;
 
-	for( const symbol of items )
-	{
-		const qualifiedName    = ( parentQualifiedName == '' ) ? symbol.name : `${parentQualifiedName}.${symbol.name}`;
-		const children         = filterSymbols( symbol.children, query, qualifiedName, matchMode, regex, includeDetails );
-		const detail           = symbol.detail ?? '';
-		const name             = ( includeDetails == true ) ? symbol.name        : symbol.name.split( '(' )[ 0 ].trim();
+		const qualifiedName = ( parentQualifiedName == '' ) ? symbol.name : `${parentQualifiedName}.${symbol.name}`;
+
+		const children = filterSymbols( symbol.children, query, qualifiedName, matchMode, includeDetails, regexMatches, symbolPath );
+
+		const detail = symbol.detail ?? '';
+
+		const name = ( includeDetails == true ) ? symbol.name : symbol.name.split( '(' )[ 0 ].trim();
+
 		const searchableDetail = ( includeDetails == true ) ? detail : '';
 
 		let matches = false;
@@ -107,7 +193,7 @@ function filterSymbols( items, query, parentQualifiedName = '', matchMode = 'sub
 
 		if( matchMode == 'regex' )
 		{
-			matches = ( regex.test( name ) == true ) || ( regex.test( searchableDetail ) == true );
+			matches = regexMatches.has( symbolPath );
 		}
 		else if( matchMode == 'fuzzy' )
 		{
@@ -734,10 +820,50 @@ function renderOutline()
 		saveExpandedState();
 	}
 
+	const query     = search.value.trim();
+	const requestId = ++regexRequestId;
+
+	if( query != '' && searchMode == 'regex' )
+	{
+		filterSymbolsWithWorker( query, requestId ).then( result =>
+		{
+			// Ignore results from an outdated search
+			if( requestId != regexRequestId )
+			{
+				return;
+			}
+
+			if( result.error != null )
+			{
+				renderOutlineResults( [], query, result.error );
+				
+				return;
+			}
+
+			const filtered = filterSymbols( symbols, query, '', searchMode, includeDetails, new Set( result.matches ) );
+
+			renderOutlineResults( filtered, query );
+		} );
+
+		return;
+	}
+
+	if( regexWorker != null )
+	{
+		regexWorker.terminate();
+		regexWorker = null;
+	}
+
+	const filtered = ( query != '' ) ? filterSymbols( symbols, query, '', searchMode, includeDetails ) : symbols;
+
+	renderOutlineResults( filtered, query );
+}
+
+// Render the filtered or original symbol tree
+function renderOutlineResults( filtered, query, filterError = '' )
+{
 	outline.replaceChildren();
 
-	const query      = search.value.trim();
-	const filtered   = ( query != '' ) ? filterSymbols( symbols, query, '', searchMode, null, includeDetails ) : symbols;
 	const totalCount = countSymbols( symbols );
 	const shownCount = countSymbols( filtered );
 
@@ -749,8 +875,16 @@ function renderOutline()
 	{
 		const empty = document.createElement( 'li' );
 
-		empty.className   = 'empty-message';
-		empty.textContent = ( outlineStatus != '' ) ? outlineStatus : ( query != '' ) ? 'No matching symbols' : 'No symbols found';
+		empty.className = 'empty-message';
+
+		if( filterError != '' )
+		{
+			empty.textContent = filterError;
+		}
+		else
+		{
+			empty.textContent = ( outlineStatus != '' ) ? outlineStatus : ( query != '' ) ? 'No matching symbols' : 'No symbols found';
+		}
 
 		outline.appendChild( empty );
 	}

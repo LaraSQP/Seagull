@@ -325,10 +325,11 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 	// Return the Webview HTML
 	private getHtml( webview: vscode.Webview ): string
 	{
-		const codiconsUri = webview.asWebviewUri( vscode.Uri.joinPath( this.extensionUri, 'out', 'webview', 'codicons', 'codicon.css' ) );
-		const styleUri    = webview.asWebviewUri( vscode.Uri.joinPath( this.extensionUri, 'out', 'webview', 'styles.css' ) );
-		const scriptUri   = webview.asWebviewUri( vscode.Uri.joinPath( this.extensionUri, 'out', 'webview', 'main.js' ) );
-		const nonce       = this.getNonce();
+		const codiconsUri    = webview.asWebviewUri( vscode.Uri.joinPath( this.extensionUri, 'out', 'webview', 'codicons', 'codicon.css' ) );
+		const styleUri       = webview.asWebviewUri( vscode.Uri.joinPath( this.extensionUri, 'out', 'webview', 'styles.css' ) );
+		const scriptUri      = webview.asWebviewUri( vscode.Uri.joinPath( this.extensionUri, 'out', 'webview', 'main.js' ) );
+		const regexWorkerUri = webview.asWebviewUri( vscode.Uri.joinPath( this.extensionUri, 'out', 'webview', 'regex-worker.js' ) );
+		const nonce          = this.getNonce();
 
 		return `<!DOCTYPE html>
 			<html lang="en">
@@ -337,13 +338,13 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				<meta name    = "viewport" content="width=device-width, initial-scale=1.0">
 
 				<meta http-equiv = "Content-Security-Policy"
-					content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}'; object-src 'none'; base-uri 'none';">
+					content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}'; worker-src ${webview.cspSource}; object-src 'none'; base-uri 'none';">
 
 				<link href = "${codiconsUri}" rel="stylesheet">
 				<link href = "${styleUri}" rel="stylesheet">
 			</head>
 
-			<body>
+			<body data-regex-worker="${regexWorkerUri}">
 				<div id="outline-container">
 					<ul id="outline"></ul>
 				</div>
