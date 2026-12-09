@@ -1,10 +1,10 @@
 # Seagull
 
-A category-first, hierarchical code outline vsCode extension that lives in the Activity Bar, with integrated search/filtering and other small but useful features, designed to make the navigation source code faster and more straightforward.
+A category-first, hierarchical code outline for VS Code that lives in the Activity Bar, with integrated search and filtering, keyboard navigation, and other useful features designed to make source code navigation faster and more straightforward.
 
 ### Motivation
 
-**Seagull** began as a proof of concept, as an exploration of how vsCode's built-in Outline could be brought out of the Explorer and given a dedicated presence in the Activity Bar, thus, making a frequently used tool more accessible.
+**Seagull** began as a proof of concept, exploring how VS Code's built-in Outline could be brought out of the Explorer and given a dedicated presence in the Activity Bar, making a frequently used tool more accessible.
 
 The project has evolved naturally beyond a simple relocation, rethinking the Outline as a standalone tool that retains its essential functionality, introduces selected improvements, and deliberately leaves out features that complicate rather than add value to the tool.
 
@@ -13,76 +13,109 @@ The project has evolved naturally beyond a simple relocation, rethinking the Out
 ## Features
 
 ### Outline
+
 - Hierarchical display of document symbols.
 - Automatic removal of redundant root symbols.
-- Configurable category order, with symbols always sorted alphabetically within each category.
+- Configurable category order.
+- Alphabetical sorting within categories, except inside callable scopes, where source order is preserved.
 - Automatic outline refresh when the active document changes or its contents are edited.
 - Expand and collapse all nodes.
 - Preserve expanded and collapsed states when the outline refreshes.
-- Reveal the active editor symbol.
-- Native vsCode symbol icons and theme colors.
+- Highlight and reveal the symbol corresponding to the editor cursor position.
+- Display the total number of symbols and the number currently shown after filtering.
+- Native VS Code symbol icons and theme colors.
+- Protection against excessively large or deeply nested outlines (10,000 symbols or 100 levels maximum).
 
 ### Navigation
+
 - Navigate to a symbol's declaration by selecting it.
 - Automatically reveal the active symbol in the outline.
-- Show symbol references.
-- Show call hierarchy.
+- Navigate between visible symbols using the next and previous controls.
+- Show symbol references using VS Code's native References view.
+- Show call hierarchy using VS Code's native Call Hierarchy view.
+- Multi-selection of symbols using `Ctrl` and `Shift` clicks.
 
 ### Keyboard navigation
-- **Filter:**
-  - `Enter` — move focus to the first visible symbol.
-  - `Up` / `Down` — move focus to the first visible symbol.
-  - `Shift + Up` / `Shift + Down` — browse filter history.
-  - `Escape` — clear the filter.
-- **Outline:**
-  - `Up` / `Down` — move focus between visible symbols.
-  - `Enter` — activate the focused symbol.
-  - `Escape` or `Shift + Tab` — return focus to the filter.
-  - Typing — return focus to the filter and insert the typed character.
-  - `Backspace` or `Delete` — return focus to the filter and remove text as appropriate.
+
+**Filter:**
+
+- `Enter` — move focus to the first visible symbol.
+- `Up` / `Down` — move focus to the selected symbol or the first visible symbol.
+- `Shift + Up` / `Shift + Down` — browse filter history.
+- `Escape` — clear the filter.
+
+**Outline:**
+
+- `Up` / `Down` — move focus between visible symbols without navigating the editor.
+- `Enter` — activate the focused symbol.
+- `Escape` or `Shift + Tab` — return focus to the filter.
+- Typing — return focus to the filter and insert the typed character at the current cursor position.
+- `Backspace` or `Delete` — return focus to the filter and edit its contents.
 
 Keyboard focus moves between symbols independently of editor navigation.
 
 ### Search and filtering
+
 - Live filtering of symbols by name (default).
-- Preserve parent symbols when matching descendants.
-- Automatically expand branches containing matches.
-- Search types:
-  - Regular (default): Lists prefix matches followed by substring matches.
-  - Fuzzy : Matches characters in sequence, even when they aren't adjacent, eg, gpr can match getProductReady.
-  - Regex: Full JavaScript syntax support.
+- Case-insensitive matching.
+- Preserve matching parent symbols and promote matching descendants of non-matching parents.
+- Show the original parent name when a matching descendant is promoted.
+- Three search modes:
+  - **Substring (default):** Lists prefix matches before other substring matches.
+  - **Fuzzy:** Matches characters in sequence, even when they aren't adjacent. For example, `gpr` can match `getProductReady`. Results are ranked by relevance.
+  - **Regex:** Supports JavaScript regular expression syntax.
+- Regular expression matching runs in a separate Web Worker with a time limit.
 - Include or exclude additional symbol details, such as function parameters.
-- Navigate between search matches.
+- Navigate between visible search results.
 - Persistent search-mode and display preferences.
 
+### Implementation details
+
+By default, Seagull hides local variables and constants inside functions, methods, and constructors, promoting their descendants in the outline.
+
+The **Show all implementation details** toolbar button temporarily reveals these hidden symbols.
+
+The `seagull.hidePropertiesAndFields` setting additionally controls whether properties and fields inside callable scopes are hidden when implementation details are hidden.
+
+This allows the outline to remain focused on the higher-level structure of the code without losing the ability to inspect implementation details when needed.
+
 ### Filter history
+
 - Automatically record previous searches.
 - Enable or disable history recording.
-- Clear all entries or delete individual ones.
+- Browse saved searches using `Shift` + `Up` / `Down`.
+- Select a previous search from the filter history popup.
+- Delete individual entries or clear all entries.
 - Configure the maximum number of entries (10–999).
-- Browse filter history using `Shift` + `Up` / `Down`.
+- Default maximum: 50 entries.
 
 ![Seagull filter history](media/seagull-filter.png)
 
-Filter history is stored in VS Code's workspace state, managed by VS Code. It is not written to the project directory.
+Filter history is stored in VS Code's workspace state, managed by VS Code. It is not written to the project directory or workspace `settings.json`.
 
-Only the filter queries themselves are recorded. Seagull does not record the source code or symbols displayed in the outline as part of this history.
+Only filter queries are recorded. Seagull does not record the source code or symbols displayed in the outline as part of this history.
 
 Disabling history stops new queries from being recorded but preserves existing entries. To remove them, use **Clear all** in the filter history popup.
 
 ### Selection and actions
-- Context menu actions for selected symbols:
-  - Copy symbol name(s).
-  - Copy qualified symbol name(s).
-  - Find References and Show Call Hierarchy (single-selection only).
+
+Right-click a symbol to access its context menu:
+
+- Copy Symbol Name(s).
+- Copy Qualified Name(s).
+- Show References.
+- Show Call Hierarchy (available for functions, methods, and constructors).
+
+Multiple symbols can be selected using `Ctrl` and `Shift` clicks. Copy actions support multiple selections. Navigation actions operate on the symbol whose context menu was opened.
 
 ## Configuration
 
-**Seagull** exposes the following workspace setting:
+**Seagull** provides the following workspace settings:
 
-| Setting                | Description                                                |
-| ---------------------- | ---------------------------------------------------------- |
-| `seagull.categoryOrder` | Controls the priority of symbol categories in the outline. |
+| Setting                           | Default   | Description                                                                                |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `seagull.categoryOrder`           | See below | Controls the priority of symbol categories in the outline.                                 |
+| `seagull.hidePropertiesAndFields` | `false`   | Hides properties and fields inside callable scopes when implementation details are hidden. |
 
 The default category order is:
 
@@ -97,9 +130,37 @@ The default category order is:
 9. `data`
 10. `other`
 
-Categories can be reordered by editing `seagull.categoryOrder` in `.vscode/settings.json`. Symbols within each category always remain alphabetically sorted.
+### Adding the default settings
 
-Other preferences, including search modes, display options, and filter history, are persisted automatically in workspace state.
+On first activation in a workspace, Seagull offers to add the default settings to the workspace's `.vscode/settings.json` file.
+
+Select **Add settings** to insert the defaults, or **No thanks** to leave the workspace settings unchanged.
+
+The offer is made only once. Closing the notification also counts as a response.
+
+To add the settings later, edit `.vscode/settings.json` manually:
+
+```json
+{
+    "seagull.categoryOrder": [
+        "functions",
+        "events",
+        "classes",
+        "interfaces",
+        "types",
+        "namespaces",
+        "variables",
+        "constants",
+        "data",
+        "other"
+    ],
+    "seagull.hidePropertiesAndFields": false
+}
+```
+
+Existing workspace values are preserved when adding the defaults. You can subsequently customize either setting independently.
+
+Other preferences, including implementation detail visibility, search modes, display options, and filter history, are persisted automatically in VS Code's workspace state rather than written to `settings.json`.
 
 ## Language Support
 

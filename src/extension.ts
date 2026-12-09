@@ -40,7 +40,7 @@ export async function activate( context: vscode.ExtensionContext )
 		if( categoryOrderSetting?.workspaceValue === undefined ||
 			hidePropertiesAndFieldsSetting?.workspaceValue === undefined )
 		{
-			// Ask the user; the result is undefined if the popup is closed with X
+			// Ask the user - the result is undefined if the popup is closed with X
 			const choice = await vscode.window.showInformationMessage(
 				"Seagull setup: Add the default settings to your workspace settings.json?",
 				"Add settings",
