@@ -335,32 +335,32 @@ function filterSymbols(
 
 		stack.pop();
 
+		if( current.preserveOrder == false )
+		{
+			current.results.sort( ( a, b ) =>
+			{
+				if( matchMode == 'fuzzy' && a.score != b.score )
+				{
+					return b.score - a.score;
+				}
+
+				if( matchMode == 'substring' )
+				{
+					const aStarts = a.name.toLowerCase().startsWith( normalizedQuery );
+					const bStarts = b.name.toLowerCase().startsWith( normalizedQuery );
+
+					if( aStarts != bStarts )
+					{
+						return ( aStarts == true ) ? -1 : 1;
+					}
+				}
+
+				return a.name.localeCompare( b.name );
+			} );
+		}
+
 		if( current.parent == null )
 		{
-			if( current.preserveOrder == false )
-			{
-				current.results.sort( ( a, b ) =>
-				{
-					if( matchMode == 'fuzzy' && a.score != b.score )
-					{
-						return b.score - a.score;
-					}
-
-					if( matchMode == 'substring' )
-					{
-						const aStarts = a.name.toLowerCase().startsWith( normalizedQuery );
-						const bStarts = b.name.toLowerCase().startsWith( normalizedQuery );
-
-						if( aStarts != bStarts )
-						{
-							return ( aStarts == true ) ? -1 : 1;
-						}
-					}
-
-					return a.name.localeCompare( b.name );
-				} );
-			}
-
 			return current.results;
 		}
 
