@@ -763,6 +763,17 @@ function renderOutline()
 		}
 	}
 
+	// Display a notice when the outline has been truncated
+	if( filtered.length > 0 && outlineStatus != '' )
+	{
+		const notice = document.createElement( 'li' );
+
+		notice.className   = 'empty-message';
+		notice.textContent = outlineStatus;
+
+		outline.appendChild( notice );
+	}
+
 	// Restore the editor's current selection after rebuilding the tree
 	updateSelection();
 }

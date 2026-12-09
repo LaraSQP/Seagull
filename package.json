@@ -1,7 +1,7 @@
 {
 	"name"                        : "seagull",
 	"displayName"                 : "Seagull",
-	"version"                     : "1.0.6",
+	"version"                     : "1.0.7",
 	"use this to create the vsix" : "npm.cmd run package",
 	"author"                      : "LaraSQP",
 	"publisher"                   : "LaraSQP",

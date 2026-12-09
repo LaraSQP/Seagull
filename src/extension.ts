@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { createOutlineSymbol, removeRedundantRoot, sortOutlineSymbols } from './symbol';
+import { createOutlineSymbols, removeRedundantRoot, sortOutlineSymbols } from './symbol';
 import { OutlineProvider } from './outline';
 import { DebugLog, ShowDebugOutput, DisposeDebugOutput } from "./Debug";
 
@@ -88,6 +88,7 @@ export async function activate( context: vscode.ExtensionContext )
 		const retryDelays = [ 0, 500, 1000, 2000, 4000, 8000 ];
 
 		let symbols: ( vscode.DocumentSymbol | vscode.SymbolInformation )[] | undefined;
+		let providerFailed = false;
 
 		for( const delay of retryDelays )
 		{
@@ -104,9 +105,21 @@ export async function activate( context: vscode.ExtensionContext )
 			}
 
 			// Request symbols from the active document's symbol provider
-			symbols = await vscode.commands.executeCommand<
-				( vscode.DocumentSymbol | vscode.SymbolInformation )[] | undefined
-			>( 'vscode.executeDocumentSymbolProvider', editor.document.uri );
+			try
+			{
+				symbols = await vscode.commands.executeCommand<
+					( vscode.DocumentSymbol | vscode.SymbolInformation )[] | undefined
+				>( 'vscode.executeDocumentSymbolProvider', editor.document.uri );
+
+				providerFailed = false;
+			}
+			catch
+			{
+				// Keep retrying if the symbol provider fails
+				providerFailed = true;
+
+				DebugLog( 'Symbol provider failed' );
+			}
 
 			// Stop if this inspection has become outdated
 			if( currentInspection !== inspectionId ||
@@ -130,15 +143,30 @@ export async function activate( context: vscode.ExtensionContext )
 			return;
 		}
 
-		// Convert vsCode symbols into Seagull's model
-		const outline = ( symbols ?? [] ).map( createOutlineSymbol );
+		// Convert symbols into Seagull's model within the configured limits
+		const result = createOutlineSymbols( symbols ?? [] );
 
 		// Remove a redundant root and sort the resulting hierarchy
-		const roots  = removeRedundantRoot( outline );
+		const roots  = removeRedundantRoot( result.symbols );
 		const sorted = sortOutlineSymbols( roots, categoryOrder );
 
-		// Update the Webview and display a message if no symbols were found
-		provider.setOutline( sorted, symbols != null && symbols.length > 0 ? '' : 'No symbols found', documentUri );
+		// Update the Webview and display an appropriate status
+		let status = '';
+
+		if( result.truncated == true )
+		{
+			status = 'Outline truncated (maximum of 10,000 symbols or 100 levels)';
+		}
+		else if( providerFailed == true )
+		{
+			status = 'Unable to retrieve symbols';
+		}
+		else if( result.symbols.length == 0 )
+		{
+			status = 'No symbols found';
+		}
+
+		provider.setOutline( sorted, status, documentUri );
 	};
 
 	// Inspect the document that is already active, if any
