@@ -15,6 +15,10 @@
 					"beginsPattern": "^\\[watch\\] build started$",
 					"endsPattern": "^\\[watch\\] build finished$"
 				}
+			},
+			"presentation": {
+				"reveal": "never",
+				"focus": false
 			}
 		}
 	]
