@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { createOutlineSymbols, removeRedundantRoot, sortOutlineSymbols } from './symbol';
 import { OutlineProvider } from './outline';
-import { DebugLog, ShowDebugOutput, DisposeDebugOutput } from "./Debug";
+import { DebugLog, InitializeDebugOutput, DisposeDebugOutput } from "./Debug";
 
 // Default sorting order for symbol categories
 const DEFAULT_CATEGORY_ORDER =
@@ -35,8 +35,8 @@ export async function activate( context: vscode.ExtensionContext )
 	// Retrieve the configured category order
 	let categoryOrder = getCategoryOrder( configuration );
 
-	// Show the debug output channel on activation
-	ShowDebugOutput();
+	// Initialize the debug output channel
+	InitializeDebugOutput();
 
 	// Dispose of the output channel when the extension is deactivated
 	context.subscriptions.push( { dispose: DisposeDebugOutput } );
@@ -226,7 +226,7 @@ export async function activate( context: vscode.ExtensionContext )
 	// Refresh the outline when relevant Seagull settings change
 	context.subscriptions.push( vscode.workspace.onDidChangeConfiguration( event =>
 	{
-		const categoryOrderChanged = event.affectsConfiguration( 'seagull.categoryOrder' );
+		const categoryOrderChanged           = event.affectsConfiguration( 'seagull.categoryOrder' );
 		const hidePropertiesAndFieldsChanged = event.affectsConfiguration( 'seagull.hidePropertiesAndFields' );
 
 		if( ( categoryOrderChanged == false ) && ( hidePropertiesAndFieldsChanged == false ) )

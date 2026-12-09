@@ -3,15 +3,15 @@ import * as vscode from "vscode";
 // Create Seagull's dedicated output channel
 let output: vscode.OutputChannel | null = null;
 
-// Shows the debug output channel
-export function ShowDebugOutput(): void
+// Initialize the debug output channel
+export function InitializeDebugOutput(): void
 {
 	if( DEBUG === true )
 	{
 		output ??= vscode.window.createOutputChannel( "Seagull" );
-		output.show( true );
 	}
 }
+
 
 // Disposes of the debug output channel
 export function DisposeDebugOutput(): void
