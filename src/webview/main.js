@@ -1,44 +1,49 @@
 const vscode = acquireVsCodeApi();
 
-const outline                = document.getElementById( 'outline' );
-const search                 = document.getElementById( 'search' );
-const clear                  = document.getElementById( 'clear-search' );
-const expandAll              = document.getElementById( 'expand-all' );
-const collapseAll            = document.getElementById( 'collapse-all' );
-const nextMatch              = document.getElementById( 'next-match' );
-const previousMatch          = document.getElementById( 'previous-match' );
-const revealActive           = document.getElementById( 'reveal-active' );
-const fuzzySearch            = document.getElementById( 'fuzzy-search' );
-const regexSearch            = document.getElementById( 'regex-search' );
-const contextMenu            = document.createElement( 'div' );
-const includeDetailsButton   = document.getElementById( 'include-details' );
-const filterHistoryButton    = document.getElementById( 'filter-history' );
+const outline     = document.getElementById( 'outline' );
+const contextMenu = document.createElement( 'div' );
+
+const implementationDetailsButton = document.getElementById( 'implementation-details' );
+const expandAll                   = document.getElementById( 'expand-all' );
+const collapseAll                 = document.getElementById( 'collapse-all' );
+const nextMatch                   = document.getElementById( 'next-match' );
+const previousMatch               = document.getElementById( 'previous-match' );
+
+const filterHistoryButton  = document.getElementById( 'filter-history' );
+const search               = document.getElementById( 'search' );
+const clear                = document.getElementById( 'clear-search' );
+const fuzzySearch          = document.getElementById( 'fuzzy-search' );
+const regexSearch          = document.getElementById( 'regex-search' );
+const includeDetailsButton = document.getElementById( 'include-details' );
+
 const historyPopup           = document.getElementById( 'history-popup' );
-const historyList            = document.getElementById( 'history-list' );
 const clearHistoryButton     = document.getElementById( 'clear-history' );
+const historyList            = document.getElementById( 'history-list' );
 const historyLimitInput      = document.getElementById( 'history-limit' );
 const historyEnabledCheckbox = document.getElementById( 'history-enabled' );
 const historyStatus          = document.getElementById( 'history-status' );
 const historyExplanation     = document.getElementById( 'history-explanation' );
 
-let symbols              = [];
-let documentUri          = '';
-let activePosition       = null;
-let selectedKey          = '';
-let selectedKeys         = new Set();
-let selectionAnchor      = '';
-let pendingNavigationKey = '';
-let outlineStatus        = '';
-let expandedState        = new Map();
-let filterHistory        = [];
-let filterHistoryLimit   = 50;
-let historyIndex         = -1;
-let historyDraft         = '';
-let filterHistoryEnabled = true;
-let searchMode           = 'substring';
-let includeDetails       = false;
-let regexWorker          = null;
-let regexRequestId       = 0;
+
+let symbols                   = [];
+let documentUri               = '';
+let activePosition            = null;
+let selectedKey               = '';
+let selectedKeys              = new Set();
+let selectionAnchor           = '';
+let pendingNavigationKey      = '';
+let outlineStatus             = '';
+let expandedState             = new Map();
+let filterHistory             = [];
+let filterHistoryLimit        = 50;
+let historyIndex              = -1;
+let historyDraft              = '';
+let filterHistoryEnabled      = true;
+let searchMode                = 'substring';
+let includeDetails            = false;
+let regexWorker               = null;
+let regexRequestId            = 0;
+let showImplementationDetails = false;
 
 // Initialize and attach the context menu to the document
 contextMenu.id     = 'context-menu';
@@ -97,7 +102,7 @@ function getRegexSearchEntries( items, parentPath = '' )
 }
 
 // Run regular expression matching in a separate Web Worker
-async function filterSymbolsWithWorker( query, requestId )
+async function filterSymbolsWithWorker( query, requestId, items )
 {
 	if( regexWorker != null )
 	{
@@ -169,7 +174,7 @@ async function filterSymbolsWithWorker( query, requestId )
 				finish( { error: 'Unable to run regular expression' } );
 			} );
 
-			worker.postMessage( { id: requestId, query, symbols: getRegexSearchEntries( symbols ) } );
+			worker.postMessage( { id: requestId, query, symbols: getRegexSearchEntries( items ) } );
 		} );
 	}
 	catch( error )
@@ -193,19 +198,174 @@ async function filterSymbolsWithWorker( query, requestId )
 	}
 }
 
-// Filter symbols, preserve their qualified names, and promote matching descendants of non-matching parents
-function filterSymbols( items, query, parentQualifiedName = '', matchMode = 'substring', includeDetails = false, regexMatches = null, parentPath = '' )
+// Hide local variables and constants while promoting their descendants
+function filterImplementationDetails( items )
 {
-	const results         = [];
-	const normalizedQuery = query.toLowerCase();
-
-	for( const [ index, symbol ] of items.entries() )
+	if( showImplementationDetails == true )
 	{
-		const symbolPath = ( parentPath == '' ) ? index.toString() : `${parentPath}.${index}`;
+		return items;
+	}
 
-		const qualifiedName = ( parentQualifiedName == '' ) ? symbol.name : `${parentQualifiedName}.${symbol.name}`;
+	const results = [];
 
-		const children = filterSymbols( symbol.children, query, qualifiedName, matchMode, includeDetails, regexMatches, symbolPath );
+	const stack =
+		[
+			{
+				items,
+				index           : 0,
+				output          : results,
+				inCallableScope : false,
+				parentOutput    : null,
+				symbol          : null,
+				hide            : false
+			}
+		];
+
+	while( stack.length > 0 )
+	{
+		const current = stack[ stack.length - 1 ];
+
+		if( current.index >= current.items.length )
+		{
+			stack.pop();
+
+			if( current.parentOutput != null )
+			{
+				if( current.hide == true )
+				{
+					// Promote the children of a hidden symbol
+					for( const child of current.output )
+					{
+						current.parentOutput.push( child );
+					}
+				}
+				else
+				{
+					current.parentOutput.push( { ...current.symbol, children: current.output } );
+				}
+			}
+
+			continue;
+		}
+
+		const symbol = current.items[ current.index++ ];
+
+		const isCallable = ( symbol.kind == 5 )
+			|| ( symbol.kind == 8 )
+			|| ( symbol.kind == 11 );
+
+		const hide = ( current.inCallableScope == true ) && ( ( symbol.kind == 12 ) || ( symbol.kind == 13 ) );
+
+		stack.push( {
+			items           : symbol.children,
+			index           : 0,
+			output          : [],
+			inCallableScope : current.inCallableScope || isCallable,
+			parentOutput    : current.output,
+			symbol,
+			hide
+		} );
+	}
+
+	return results;
+}
+
+// Filter symbols, preserve their qualified names, and promote matching descendants of non-matching parents
+function filterSymbols(
+	items,
+	query,
+	parentQualifiedName = '',
+	matchMode           = 'substring',
+	includeDetails      = false,
+	regexMatches        = null,
+	parentPath          = '',
+	preserveOrder       = false )
+{
+	const normalizedQuery = query.toLowerCase();
+	const results         = [];
+
+	const stack =
+		[
+			{
+				items,
+				index: 0,
+				results,
+				preserveOrder,
+				parent: null,
+				parentQualifiedName,
+				parentPath,
+				symbol: null
+			}
+		];
+
+	while( stack.length > 0 )
+	{
+		const current = stack[ stack.length - 1 ];
+
+		if( current.index < current.items.length )
+		{
+			const index  = current.index++;
+			const symbol = current.items[ index ];
+
+			const parentSymbolPath = ( current.parent == null ) ? parentPath : current.symbolPath;
+
+			const symbolPath = ( parentSymbolPath == '' ) ? index.toString() : `${parentSymbolPath}.${index}`;
+
+			const parentName = ( current.parent == null ) ? parentQualifiedName : current.qualifiedName;
+
+			const qualifiedName = ( parentName == '' ) ? symbol.name : `${parentName}.${symbol.name}`;
+
+			const isCallable = ( symbol.kind == 5 ) || ( symbol.kind == 8 ) || ( symbol.kind == 11 );
+
+			stack.push( {
+				items               : symbol.children,
+				index               : 0,
+				results             : [],
+				preserveOrder       : current.preserveOrder || isCallable,
+				parent              : current,
+				parentQualifiedName : qualifiedName,
+				parentPath          : symbolPath,
+				symbol,
+				symbolPath,
+				qualifiedName
+			} );
+
+			continue;
+		}
+
+		stack.pop();
+
+		if( current.parent == null )
+		{
+			if( current.preserveOrder == false )
+			{
+				current.results.sort( ( a, b ) =>
+				{
+					if( matchMode == 'fuzzy' && a.score != b.score )
+					{
+						return b.score - a.score;
+					}
+
+					if( matchMode == 'substring' )
+					{
+						const aStarts = a.name.toLowerCase().startsWith( normalizedQuery );
+						const bStarts = b.name.toLowerCase().startsWith( normalizedQuery );
+
+						if( aStarts != bStarts )
+						{
+							return ( aStarts == true ) ? -1 : 1;
+						}
+					}
+
+					return a.name.localeCompare( b.name );
+				} );
+			}
+
+			return current.results;
+		}
+
+		const symbol = current.symbol;
+		const parent = current.parent;
 
 		const detail = symbol.detail ?? '';
 
@@ -218,7 +378,7 @@ function filterSymbols( items, query, parentQualifiedName = '', matchMode = 'sub
 
 		if( matchMode == 'regex' )
 		{
-			matches = regexMatches.has( symbolPath );
+			matches = regexMatches.has( current.symbolPath );
 		}
 		else if( matchMode == 'fuzzy' )
 		{
@@ -236,36 +396,33 @@ function filterSymbols( items, query, parentQualifiedName = '', matchMode = 'sub
 
 		if( matches == true )
 		{
-			results.push( { ...symbol, children, qualifiedName, score } );
+			parent.results.push( {
+				...symbol,
+				children      : current.results,
+				qualifiedName : current.qualifiedName,
+				score
+			} );
 		}
 		else
 		{
-			results.push( ...children.map( child => ( { ...child, parentName: child.parentName ?? symbol.name } ) ) );
+			for( const child of current.results )
+			{
+				parent.results.push( { ...child, parentName: child.parentName ?? symbol.name } );
+			}
+
+			if( ( current.preserveOrder == true )
+				|| ( ( symbol.kind == 5 )
+					|| ( symbol.kind == 8 )
+					|| ( symbol.kind == 11 ) ) )
+			{
+				parent.preserveOrder = true;
+			}
 		}
 	}
 
-	// Rank fuzzy matches by relevance; retain prefix priority and alphabetical order for substring matches
-	return results.sort( ( a, b ) =>
-	{
-		if( matchMode == 'fuzzy' && a.score != b.score )
-		{
-			return b.score - a.score;
-		}
-
-		if( matchMode == 'substring' )
-		{
-			const aStarts = a.name.toLowerCase().startsWith( normalizedQuery );
-			const bStarts = b.name.toLowerCase().startsWith( normalizedQuery );
-
-			if( aStarts != bStarts )
-			{
-				return ( aStarts == true ) ? -1 : 1;
-			}
-		}
-
-		return a.name.localeCompare( b.name );
-	} );
+	return results;
 }
+
 
 // Calculate a relevance score for a fuzzy match
 function getFuzzyScore( text, query )
@@ -845,12 +1002,13 @@ function renderOutline()
 		saveExpandedState();
 	}
 
-	const query     = search.value.trim();
-	const requestId = ++regexRequestId;
+	const query          = search.value.trim();
+	const requestId      = ++regexRequestId;
+	const displaySymbols = filterImplementationDetails( symbols );
 
 	if( query != '' && searchMode == 'regex' )
 	{
-		filterSymbolsWithWorker( query, requestId ).then( result =>
+		filterSymbolsWithWorker( query, requestId, displaySymbols ).then( result =>
 		{
 			// Ignore results from an outdated search
 			if( requestId != regexRequestId )
@@ -865,7 +1023,7 @@ function renderOutline()
 				return;
 			}
 
-			const filtered = filterSymbols( symbols, query, '', searchMode, includeDetails, new Set( result.matches ) );
+			const filtered = filterSymbols( displaySymbols, query, '', searchMode, includeDetails, new Set( result.matches ) );
 
 			renderOutlineResults( filtered, query );
 		} );
@@ -879,7 +1037,7 @@ function renderOutline()
 		regexWorker = null;
 	}
 
-	const filtered = ( query != '' ) ? filterSymbols( symbols, query, '', searchMode, includeDetails ) : symbols;
+	const filtered = ( query != '' ) ? filterSymbols( displaySymbols, query, '', searchMode, includeDetails ) : displaySymbols;
 
 	renderOutlineResults( filtered, query );
 }
@@ -889,7 +1047,7 @@ function renderOutlineResults( filtered, query, filterError = '' )
 {
 	outline.replaceChildren();
 
-	const totalCount = countSymbols( symbols );
+	const totalCount = countSymbols( filterImplementationDetails( symbols ) );
 	const shownCount = countSymbols( filtered );
 
 	// Send the symbol counts to the extension to update the view title
@@ -1262,6 +1420,20 @@ search.addEventListener( 'blur', () =>
 	historyIndex = -1;
 } );
 
+// Toggle the visibility of implementation details
+implementationDetailsButton.addEventListener( 'click', () =>
+{
+	showImplementationDetails = ( showImplementationDetails == false );
+
+	implementationDetailsButton.setAttribute( 'aria-pressed', showImplementationDetails.toString() );
+
+	vscode.postMessage( { type: 'implementation-details', value: showImplementationDetails } );
+
+	historyIndex = -1;
+
+	renderOutline();
+} );
+
 // Expand every branch
 expandAll.addEventListener( 'click', () => { setAllExpanded( true ); } );
 
@@ -1273,9 +1445,6 @@ nextMatch.addEventListener( 'click', () => { navigateMatch( 1 ); } );
 
 // Navigate to the previous matching symbol
 previousMatch.addEventListener( 'click', () => { navigateMatch( -1 ); } );
-
-// Reveal the symbol currently active in the editor
-revealActive.addEventListener( 'click', () => { updateSelection(); } );
 
 // Set the search mode and update its buttons and saved settings
 function setSearchMode( mode )
@@ -1422,6 +1591,16 @@ window.addEventListener( 'message', event =>
 			outlineStatus = message.status;
 
 			renderOutline();
+
+			break;
+
+		case 'implementation-details-setting':
+			showImplementationDetails = message.value == true;
+
+			implementationDetailsButton.setAttribute( 'aria-pressed', showImplementationDetails.toString() );
+
+			renderOutline();
+
 			break;
 
 		case 'include-details-setting':
@@ -1430,6 +1609,7 @@ window.addEventListener( 'message', event =>
 			includeDetailsButton.setAttribute( 'aria-pressed', includeDetails.toString() );
 
 			renderOutline();
+
 			break;
 
 		case 'fuzzy-search-setting':
@@ -1443,6 +1623,7 @@ window.addEventListener( 'message', event =>
 			fuzzySearch.setAttribute( 'aria-pressed', ( message.value == true ).toString() );
 
 			renderOutline();
+
 			break;
 
 		case 'regex-search-setting':
@@ -1456,6 +1637,7 @@ window.addEventListener( 'message', event =>
 			regexSearch.setAttribute( 'aria-pressed', ( message.value == true ).toString() );
 
 			renderOutline();
+
 			break;
 
 		case 'filter-history-setting':
@@ -1472,10 +1654,12 @@ window.addEventListener( 'message', event =>
 			historyExplanation.hidden = filterHistoryEnabled == true;
 
 			renderFilterHistory();
+
 			break;
 
 		case 'focusSearch':
 			document.getElementById( 'search' )?.focus();
+
 			break;
 
 		case 'selection':
@@ -1484,78 +1668,14 @@ window.addEventListener( 'message', event =>
 
 			const symbol            = findActiveSymbol( symbols, activePosition );
 			const key               = ( symbol != null ) ? getSymbolKey( symbol ) : '';
-			const preserveSelection = key != '' && key === pendingNavigationKey;
+			const preserveSelection = ( key != '' ) && ( key === pendingNavigationKey );
 
 			pendingNavigationKey = '';
 
 			updateSelection( preserveSelection );
+
 			break;
 	}
-
-	// else if( message.type === 'include-details-setting' )
-	// {
-	// 	includeDetails = message.value == true;
-
-	// 	includeDetailsButton.setAttribute( 'aria-pressed', includeDetails.toString() );
-
-	// 	renderOutline();
-	// }
-	// else if( message.type === 'fuzzy-search-setting' )
-	// {
-	// 	if( message.value == true )
-	// 	{
-	// 		searchMode = 'fuzzy';
-
-	// 		regexSearch.setAttribute( 'aria-pressed', 'false' );
-	// 	}
-
-	// 	fuzzySearch.setAttribute( 'aria-pressed', ( message.value == true ).toString() );
-
-	// 	renderOutline();
-	// }
-	// else if( message.type === 'regex-search-setting' )
-	// {
-	// 	if( message.value == true )
-	// 	{
-	// 		searchMode = 'regex';
-
-	// 		fuzzySearch.setAttribute( 'aria-pressed', 'false' );
-	// 	}
-
-	// 	regexSearch.setAttribute( 'aria-pressed', ( message.value == true ).toString() );
-
-	// 	renderOutline();
-	// }
-	// else if( message.type === 'filter-history-setting' )
-	// {
-	// 	filterHistory = Array.isArray( message.history ) ? message.history.filter( query => typeof query == 'string' ) : [];
-
-	// 	filterHistoryLimit   = message.limit;
-	// 	filterHistoryEnabled = ( message.enabled == true );
-
-	// 	historyLimitInput.value        = filterHistoryLimit.toString();
-	// 	historyEnabledCheckbox.checked = filterHistoryEnabled;
-	// 	historyLimitInput.disabled     = filterHistoryEnabled == false;
-
-	// 	historyStatus.hidden      = filterHistoryEnabled == true;
-	// 	historyExplanation.hidden = filterHistoryEnabled == true;
-
-	// 	renderFilterHistory();
-	// }
-
-	// if( message.type === 'selection' )
-	// {
-	// 	// Store the editor cursor position and update the highlighted symbol
-	// 	activePosition = { line: message.line, character: message.character };
-
-	// 	const symbol            = findActiveSymbol( symbols, activePosition );
-	// 	const key               = ( symbol != null ) ? getSymbolKey( symbol ) : '';
-	// 	const preserveSelection = key != '' && key === pendingNavigationKey;
-
-	// 	pendingNavigationKey = '';
-
-	// 	updateSelection( preserveSelection );
-	// }
 } );
 
 // Notify the extension that the Webview is ready to receive data

@@ -48,6 +48,11 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				this.sendSymbols();
 
 				webviewView.webview.postMessage( {
+					type: 'implementation-details-setting',
+					value: this.context.workspaceState.get<boolean>( 'seagull.showImplementationDetails', false )
+				} );
+
+				webviewView.webview.postMessage( {
 					type  : 'include-details-setting',
 					value : this.context.workspaceState.get<boolean>( 'seagull.includeDetails', false )
 				} );
@@ -93,6 +98,10 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 			else if( message.command === "debug" && typeof message.text === "string" )
 			{
 				HandleWebviewDebug( message.text );
+			}
+			else if( message.type === 'implementation-details' && typeof message.value === 'boolean' )
+			{
+				await this.context.workspaceState.update( 'seagull.showImplementationDetails', message.value );
 			}
 			else if( message.type === 'include-details' && typeof message.value === 'boolean' )
 			{
@@ -350,8 +359,8 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				</div>
 
 				<div id="tree-actions">
-					<button id="reveal-active" class="tree-action" title="Reveal active symbol" aria-label="Reveal active symbol">
-						<span class="codicon target codicon-target"></span>
+					<button id="implementation-details" class="tree-action" title="Show all implementation details" aria-label="Show all implementation details" aria-pressed="false">
+						<span class="codicon codicon-list-tree"></span>
 					</button>
 					<button id="expand-all" class="tree-action" title="Expand all" aria-label="Expand all">
 						<span class="codicon codicon-folder-opened expand-icon"></span>

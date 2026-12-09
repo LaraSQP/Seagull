@@ -133,6 +133,12 @@ ul
 	background: var(--vscode-button-secondaryHoverBackground);
 }
 
+.tree-action[aria-pressed="true"]
+{
+	background: var(  --vscode-toolbar-activeBackground);
+	color: var(       --vscode-toolbar-activeForeground);
+}
+
 .tree-action span + span
 {
 	margin-top: -7px;

@@ -159,26 +159,40 @@ function getSymbolCategory( kind: vscode.SymbolKind ): string
 	}
 }
 
-// Sort symbols recursively without modifying the original arrays
-export function sortOutlineSymbols( symbols: OutlineSymbol[], categoryOrder: string[] ): OutlineSymbol[]
+// Sort symbols by category, preserving source order inside callable scopes
+export function sortOutlineSymbols( symbols: OutlineSymbol[], categoryOrder: string[], preserveOrder = false ): OutlineSymbol[]
 {
-	return symbols
-		.map( symbol => ( {
-			...symbol,
-			children: sortOutlineSymbols( symbol.children, categoryOrder )
-		} ) )
-		.sort( ( a, b ) =>
+	const sorted = symbols.map( symbol => ( {
+		...symbol,
+		children: sortOutlineSymbols( symbol.children, categoryOrder, preserveOrder || isCallableSymbol( symbol.kind ) )
+	} ) );
+
+	// Preserve the provider's source order inside callable scopes
+	if( preserveOrder == true )
+	{
+		return sorted;
+	}
+
+	return sorted.sort( ( a, b ) =>
+	{
+		const categoryA = categoryOrder.indexOf( getSymbolCategory( a.kind ) );
+		const categoryB = categoryOrder.indexOf( getSymbolCategory( b.kind ) );
+
+		// Sort by category first
+		if( categoryA !== categoryB )
 		{
-			const categoryA = categoryOrder.indexOf( getSymbolCategory( a.kind ) );
-			const categoryB = categoryOrder.indexOf( getSymbolCategory( b.kind ) );
+			return categoryA - categoryB;
+		}
 
-			// Sort by category first
-			if( categoryA !== categoryB )
-			{
-				return categoryA - categoryB;
-			}
+		// Sort alphabetically within each category
+		return a.name.localeCompare( b.name );
+	} );
+}
 
-			// Sort alphabetically within each category
-			return a.name.localeCompare( b.name );
-		} );
+// Check whether a symbol represents a callable scope
+function isCallableSymbol( kind: vscode.SymbolKind ): boolean
+{
+	return ( kind == vscode.SymbolKind.Function )
+		|| ( kind == vscode.SymbolKind.Method )
+		|| ( kind == vscode.SymbolKind.Constructor );
 }
