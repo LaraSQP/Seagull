@@ -5,7 +5,7 @@ import { watch } from "node:fs";
 const production       = process.argv.includes( "--production" );
 const developmentWatch = process.argv.includes( "--watch" );
 
-const define = { DEBUG: production ? "false" : "true" };
+const define = { DEBUG: ( production == true ) ? "false" : "true" };
 
 const extensionOptions =
 {
@@ -15,7 +15,7 @@ const extensionOptions =
 	format      : "cjs",
 	outfile     : "out/extension.js",
 	external    : [ "vscode" ],
-	sourcemap   : !production,
+	sourcemap   : ( production == false ),
 	minify      : production,
 	define
 };
@@ -26,7 +26,7 @@ const webviewOptions = {
 	platform    : "browser",
 	format      : "iife",
 	outfile     : "out/webview/main.js",
-	sourcemap   : !production,
+	sourcemap   : ( production == false ),
 	minify      : production,
 	define
 };
@@ -38,7 +38,7 @@ const regexWorkerOptions =
 	platform    : "browser",
 	format      : "iife",
 	outfile     : "out/webview/regex-worker.js",
-	sourcemap   : !production,
+	sourcemap   : ( production == false ),
 	minify      : production,
 	define
 };
@@ -56,7 +56,7 @@ const copyRuntimeAssets = async () =>
 };
 
 // Production or one-time build
-if( !developmentWatch )
+if( developmentWatch == false )
 {
 	await Promise.all( [ esbuild.build( extensionOptions ), esbuild.build( webviewOptions ), esbuild.build( regexWorkerOptions ) ] );
 
@@ -106,7 +106,7 @@ else
 
 	watch( "src/webview", ( event, filename ) =>
 	{
-		if( !filename || filename.toString() === "styles.css" )
+		if( ( filename == null ) || ( filename.toString() == "styles.css" ) )
 		{
 			scheduleAssetCopy();
 		}
@@ -116,7 +116,9 @@ else
 	{
 		const file = filename?.toString();
 
-		if( !file || file === "codicon.css" || file === "codicon.ttf" )
+		if( ( file == null )
+			|| ( file == "codicon.css" )
+			|| ( file == "codicon.ttf" ) )
 		{
 			scheduleAssetCopy();
 		}
