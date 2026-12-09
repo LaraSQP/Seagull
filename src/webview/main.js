@@ -971,7 +971,14 @@ outline.addEventListener( 'keydown', event =>
 		return;
 	}
 
-	const next = ( current == -1 ) ? 0 : ( current + ( event.key === 'ArrowDown' ? 1 : -1 ) + rows.length ) % rows.length;
+	let next = 0;
+
+	if( current != -1 )
+	{
+		const direction = ( event.key === 'ArrowDown' ) ? 1 : -1;
+
+		next = ( current + direction + rows.length ) % rows.length;
+	}
 
 	rows[ next ].focus();
 } );
