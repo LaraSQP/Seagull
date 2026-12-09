@@ -139,28 +139,6 @@ export async function activate( context: vscode.ExtensionContext )
 
 		// Update the Webview and display a message if no symbols were found
 		provider.setOutline( sorted, symbols != null && symbols.length > 0 ? '' : 'No symbols found', documentUri );
-
-		DebugLog( `Document: ${editor.document.fileName}` );
-
-		// Write symbols and their children to the output channel
-		const logSymbol = ( symbol: vscode.DocumentSymbol | vscode.SymbolInformation, depth = 0 ) =>
-		{
-			DebugLog( `${'\t'.repeat( depth )}${symbol.name} [${vscode.SymbolKind[ symbol.kind ]}]` );
-
-			// Recursively write child symbols when available
-			if( 'children' in symbol )
-			{
-				for( const child of symbol.children )
-				{
-					logSymbol( child, depth + 1 );
-				}
-			}
-		};
-
-		for( const symbol of symbols ?? [] )
-		{
-			logSymbol( symbol );
-		}
 	};
 
 	// Inspect the document that is already active, if any

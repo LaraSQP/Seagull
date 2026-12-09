@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { randomBytes } from 'node:crypto';
 import { OutlineSymbol } from './symbol';
 import { HandleWebviewDebug } from "./Debug";
 
@@ -37,7 +38,7 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 	{
 		this.webviewView = webviewView;
 
-		webviewView.webview.options = { enableScripts: true, localResourceRoots: [ this.extensionUri ] };
+		webviewView.webview.options = { enableScripts: true, localResourceRoots: [ vscode.Uri.joinPath( this.extensionUri, 'out', 'webview' ) ] };
 
 		// Handle messages from the Webview
 		webviewView.webview.onDidReceiveMessage( async message =>
@@ -335,8 +336,8 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				<meta charset = "UTF-8">
 				<meta name    = "viewport" content="width=device-width, initial-scale=1.0">
 
-				<meta http-equiv="Content-Security-Policy"
-					content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}' ${webview.cspSource};">
+				<meta http-equiv = "Content-Security-Policy"
+					content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}'; object-src 'none'; base-uri 'none';">
 
 				<link href = "${codiconsUri}" rel="stylesheet">
 				<link href = "${styleUri}" rel="stylesheet">
@@ -410,15 +411,6 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 	// Generate a nonce for the Webview content security policy
 	private getNonce(): string
 	{
-		const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-
-		let nonce = '';
-
-		for( let i = 0; i < 32; i++ )
-		{
-			nonce += characters.charAt( Math.floor( Math.random() * characters.length ) );
-		}
-
-		return nonce;
+		return randomBytes( 16 ).toString( 'base64' );
 	}
 }

@@ -60,10 +60,15 @@ Keyboard focus moves between symbols independently of editor navigation.
 - Enable or disable history recording.
 - Clear all entries or delete individual ones.
 - Configure the maximum number of entries (10–999).
-- Persistent history and settings.
 - Browse filter history using `Shift` + `Up` / `Down`.
 
 ![Seagull filter history](media/seagull-filter.png)
+
+Filter history is stored in VS Code's workspace state, managed by VS Code. It is not written to the project directory.
+
+Only the filter queries themselves are recorded. Seagull does not record the source code or symbols displayed in the outline as part of this history.
+
+Disabling history stops new queries from being recorded but preserves existing entries. To remove them, use **Clear all** in the filter history popup.
 
 ### Selection and actions
 - Context menu actions for selected symbols:
