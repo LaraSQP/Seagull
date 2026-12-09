@@ -86,6 +86,11 @@
 							"data",
 							"other"
 						]
+					},
+					"seagull.hidePropertiesAndFields": {
+						"type"        : "boolean",
+						"default"     : false,
+						"description" : "Hides properties and fields inside callable scopes when implementation details are hidden"
 					}
 				}
 			}

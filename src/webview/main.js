@@ -44,6 +44,7 @@ let includeDetails            = false;
 let regexWorker               = null;
 let regexRequestId            = 0;
 let showImplementationDetails = false;
+let hidePropertiesAndFields   = false;
 
 // Initialize and attach the context menu to the document
 contextMenu.id     = 'context-menu';
@@ -198,7 +199,7 @@ async function filterSymbolsWithWorker( query, requestId, items )
 	}
 }
 
-// Hide local variables and constants while promoting their descendants
+// Hide local variables and constants, and optionally properties and fields, while promoting their descendants
 function filterImplementationDetails( items )
 {
 	if( showImplementationDetails == true )
@@ -250,11 +251,13 @@ function filterImplementationDetails( items )
 
 		const symbol = current.items[ current.index++ ];
 
-		const isCallable = ( symbol.kind == 5 )
-			|| ( symbol.kind == 8 )
-			|| ( symbol.kind == 11 );
+		const isCallable           = ( symbol.kind == 5 ) || ( symbol.kind == 8 ) || ( symbol.kind == 11 );
+		const isVariableOrConstant = ( symbol.kind == 12 ) || ( symbol.kind == 13 );
+		const isPropertyOrField    = ( symbol.kind == 6 ) || ( symbol.kind == 7 );
 
-		const hide = ( current.inCallableScope == true ) && ( ( symbol.kind == 12 ) || ( symbol.kind == 13 ) );
+		const hide = ( current.inCallableScope == true )
+			&& ( isVariableOrConstant
+				|| ( ( hidePropertiesAndFields == true ) && isPropertyOrField ) );
 
 		stack.push( {
 			items           : symbol.children,
@@ -1598,6 +1601,13 @@ window.addEventListener( 'message', event =>
 			showImplementationDetails = message.value == true;
 
 			implementationDetailsButton.setAttribute( 'aria-pressed', showImplementationDetails.toString() );
+
+			renderOutline();
+
+			break;
+
+		case 'hide-properties-fields-setting':
+			hidePropertiesAndFields = message.value == true;
 
 			renderOutline();
 

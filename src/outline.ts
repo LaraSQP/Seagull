@@ -48,8 +48,14 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				this.sendSymbols();
 
 				webviewView.webview.postMessage( {
-					type: 'implementation-details-setting',
-					value: this.context.workspaceState.get<boolean>( 'seagull.showImplementationDetails', false )
+					type  : 'implementation-details-setting',
+					value : this.context.workspaceState.get<boolean>( 'seagull.showImplementationDetails', false )
+				} );
+
+				webviewView.webview.postMessage( {
+					type  : 'hide-properties-fields-setting',
+					value : vscode.workspace.getConfiguration().get<boolean>( 'seagull.hidePropertiesAndFields', false
+					)
 				} );
 
 				webviewView.webview.postMessage( {
@@ -274,6 +280,12 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 		this.documentUri = documentUri;
 
 		this.sendSymbols();
+	}
+
+	// Update whether properties and fields are hidden inside callable scopes
+	setHidePropertiesAndFields( value: boolean ): void
+	{
+		this.webviewView?.webview.postMessage( { type: 'hide-properties-fields-setting', value } );
 	}
 
 	// Convert symbols into data suitable for the Webview

@@ -223,21 +223,39 @@ export async function activate( context: vscode.ExtensionContext )
 		}, 300 );
 	} ) );
 
-	// Refresh the outline when the category order changes
+	// Refresh the outline when relevant Seagull settings change
 	context.subscriptions.push( vscode.workspace.onDidChangeConfiguration( event =>
 	{
-		if( event.affectsConfiguration( 'seagull.categoryOrder' ) == false )
+		const categoryOrderChanged = event.affectsConfiguration( 'seagull.categoryOrder' );
+		const hidePropertiesAndFieldsChanged = event.affectsConfiguration( 'seagull.hidePropertiesAndFields' );
+
+		if( ( categoryOrderChanged == false ) && ( hidePropertiesAndFieldsChanged == false ) )
 		{
 			return;
 		}
 
-		categoryOrder = getCategoryOrder( vscode.workspace.getConfiguration() );
-
-		const editor = vscode.window.activeTextEditor;
-
-		if( editor != null )
+		// Update the implementation detail filter
+		if( hidePropertiesAndFieldsChanged == true )
 		{
-			void inspectSymbols( editor );
+			const hidePropertiesAndFields = vscode.workspace.getConfiguration().get<boolean>(
+				'seagull.hidePropertiesAndFields',
+				false
+			);
+
+			provider.setHidePropertiesAndFields( hidePropertiesAndFields );
+		}
+
+		// Reinspect the active document when the category order changes
+		if( categoryOrderChanged == true )
+		{
+			categoryOrder = getCategoryOrder( vscode.workspace.getConfiguration() );
+
+			const editor = vscode.window.activeTextEditor;
+
+			if( editor != null )
+			{
+				void inspectSymbols( editor );
+			}
 		}
 	} ) );
 
