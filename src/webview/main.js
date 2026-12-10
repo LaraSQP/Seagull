@@ -1700,7 +1700,7 @@ function DebugLog( ...message )
 	{
 		vscode.postMessage( {
 			type : "debug",
-			text : message.map( ( value => typeof value === 'string' ) ? value : JSON.stringify( value ) ).join( ' ' )
+			text : message.map( value => ( typeof value === 'string' ) ? value : JSON.stringify( value ) ).join( ' ' )
 		} );
 	}
 }
