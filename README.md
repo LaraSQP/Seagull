@@ -8,7 +8,7 @@ A category-first, hierarchical code outline for VS Code that lives in the Activi
 
 The project has evolved naturally beyond a simple relocation, rethinking the Outline as a standalone tool that retains its essential functionality, introduces selected improvements, and deliberately leaves out features that complicate rather than add value to the tool.
 
-![Seagull at work](media/seagull-screenshot.jpg)
+![Seagull at work](media/seagull-screenshot.webp)
 
 ## Features
 
@@ -18,7 +18,7 @@ The project has evolved naturally beyond a simple relocation, rethinking the Out
 - Automatic removal of redundant root symbols.
 - Configurable category order.
 - Alphabetical sorting within categories, except inside callable scopes, where source order is preserved.
-- Automatic outline refresh when the active document changes or its contents are edited.
+- Automatic outline refresh when the active file changes or its contents are edited.
 - Expand and collapse all nodes.
 - Preserve expanded and collapsed states when the outline refreshes.
 - Highlight and reveal the symbol corresponding to the editor cursor position.
@@ -89,7 +89,7 @@ This allows the outline to remain focused on the higher-level structure of the c
 - Configure the maximum number of entries (10–999).
 - Default maximum: 50 entries.
 
-![Seagull filter history](media/seagull-filter.png)
+![Seagull filter history](media/seagull-filter.webp)
 
 Filter history is stored in VS Code's workspace state, managed by VS Code. It is not written to the project directory or workspace `settings.json`.
 
@@ -132,13 +132,15 @@ The default category order is:
 
 ### Adding the default settings
 
-On first activation in a workspace, Seagull offers to add the default settings to the workspace's `.vscode/settings.json` file.
+When Seagull is first activated in a workspace that does not already have both settings configured, it offers to add the default settings to the workspace configuration.
+
+The offer is made at most once. Any response, including closing the notification, counts as a response. The offer will not appear again in other workspaces.
 
 Select **Add settings** to insert the defaults, or **No thanks** to leave the workspace settings unchanged.
 
 The offer is made only once. Closing the notification also counts as a response.
 
-To add the settings later, edit `.vscode/settings.json` manually:
+To add the settings later, edit the workspace configuration file manually (e.g., `.vscode/settings.json`) and include the following:
 
 ```json
 {
@@ -158,7 +160,7 @@ To add the settings later, edit `.vscode/settings.json` manually:
 }
 ```
 
-Existing workspace values are preserved when adding the defaults. You can subsequently customize either setting independently.
+These are already the default values used by Seagull. Adding them to workspace settings simply makes them explicit and available for customization.
 
 Other preferences, including implementation detail visibility, search modes, display options, and filter history, are persisted automatically in VS Code's workspace state rather than written to `settings.json`.
 
