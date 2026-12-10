@@ -1,4 +1,4 @@
-import * as vscode from "vscode";
+import * as vscode from 'vscode';
 
 // Maximum size of the outline
 export const MAX_SYMBOLS      = 10000;
@@ -72,13 +72,15 @@ export function createOutlineSymbols( symbols: ( vscode.DocumentSymbol | vscode.
 			};
 
 		current.parent.push( item );
+		
 		count++;
 
-		if( 'children' in symbol && symbol.children.length > 0 )
+		if( ( 'children' in symbol ) && ( symbol.children.length > 0 ) )
 		{
 			if( current.depth >= MAX_SYMBOL_DEPTH )
 			{
 				truncated = true;
+
 				continue;
 			}
 

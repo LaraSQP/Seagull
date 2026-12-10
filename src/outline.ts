@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
 import { OutlineSymbol } from './symbol';
-import { HandleWebviewDebug } from "./Debug";
+import { HandleWebviewDebug } from './Debug';
 
 // Represents the data sent to the Webview
 interface WebviewSymbol
@@ -83,8 +83,7 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				);
 
 				this.filterHistory = Array.isArray( savedHistory )
-					? savedHistory.filter( ( query ) : query is string => typeof query === 'string' )
-                                      : [];
+					? savedHistory.filter( ( query ): query is string => typeof query === 'string' ) : [];
 
 				this.filterHistoryLimit = Number.isSafeInteger( savedLimit )
 					? Math.min( 999, Math.max( 10, savedLimit ) )
@@ -129,13 +128,13 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 
 				this.sendFilterHistory();
 			}
-			else if( message.type === 'remember-filter'
-				&& typeof message.value === 'string'
-				&& this.filterHistoryEnabled == true )
+			else if( ( message.type === 'remember-filter' )
+				&& ( typeof message.value === 'string' )
+				&& ( this.filterHistoryEnabled == true ) )
 			{
 				const query = message.value.trim();
 
-				if( query != '' && this.filterHistory.includes( query ) == false )
+				if( ( query != '' ) && ( this.filterHistory.includes( query ) == false ) )
 				{
 					this.filterHistory.push( query );
 
@@ -149,7 +148,7 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 					this.sendFilterHistory();
 				}
 			}
-			else if( message.type === 'delete-filter-history' && typeof message.value === 'string' )
+			else if( ( message.type === 'delete-filter-history' ) && ( typeof message.value === 'string' ) )
 			{
 				this.filterHistory = this.filterHistory.filter( query => query !== message.value );
 
@@ -169,7 +168,9 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 			{
 				const limit = Number( message.value );
 
-				if( Number.isSafeInteger( limit ) == true && ( limit >= 10 ) && ( limit <= 999 ) )
+				if( ( Number.isSafeInteger( limit ) == true )
+					&& ( limit >= 10 )
+					&& ( limit <= 999 ) )
 				{
 					this.filterHistoryLimit = limit;
 
@@ -191,18 +192,19 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 
 				// Update the view title with the total and filtered symbol counts
 				webviewView.title = ( message.filtered == true ) ? ` ${total} items - ${shown}/${total} shown` : ` ${total} items`;
-			} else if( message.type === 'copy' )
+			}
+			else if( message.type === 'copy' )
 			{
-				const names = Array.isArray( message.names )
-					? message.names.filter( ( name : unknown ): name is string => typeof name === 'string' )
-                                    : [];
+				const names = Array.isArray( message.names ) ? message.names.filter( ( name: unknown ): name is string => typeof name === 'string' ) : [];
 
 				if( names.length > 0 )
 				{
 					await vscode.env.clipboard.writeText( names.join( '\n' ) );
 				}
 			}
-			else if( message.type === 'navigate' || message.type === 'references' || message.type === 'call-hierarchy' )
+			else if( ( message.type === 'navigate' )
+				|| ( message.type === 'references' )
+				|| ( message.type === 'call-hierarchy' ) )
 			{
 				// Ignore requests for another document
 				if( message.uri !== this.documentUri )
@@ -223,7 +225,7 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 						position
 					);
 
-					if( locations != null && locations.length > 0 )
+					if( ( locations != null ) && ( locations.length > 0 ) )
 					{
 						await vscode.commands.executeCommand( 'editor.action.showReferences', uri, position, locations );
 					}

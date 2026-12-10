@@ -1,4 +1,4 @@
-import * as vscode from "vscode";
+import * as vscode from 'vscode';
 
 // Create Seagull's dedicated output channel
 let output: vscode.OutputChannel | null = null;

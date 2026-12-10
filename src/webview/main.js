@@ -259,8 +259,8 @@ function filterImplementationDetails( items )
 		const isPropertyOrField    = ( symbol.kind == 6 ) || ( symbol.kind == 7 );
 
 		const hide = ( current.inCallableScope == true )
-			&& ( isVariableOrConstant
-				|| ( ( hidePropertiesAndFields == true ) && isPropertyOrField ) );
+			&& ( ( isVariableOrConstant )
+				|| ( ( hidePropertiesAndFields == true ) && ( isPropertyOrField ) ) );
 
 		stack.push( {
 			items           : symbol.children,
@@ -345,7 +345,7 @@ function filterSymbols(
 		{
 			current.results.sort( ( a, b ) =>
 			{
-				if( matchMode == 'fuzzy' && a.score != b.score )
+				if( ( matchMode == 'fuzzy' ) && ( a.score != b.score ) )
 				{
 					return b.score - a.score;
 				}
@@ -454,8 +454,9 @@ function getFuzzyScore( text, query )
 		{
 			score += 30;
 		}
-		else if( /[^a-zA-Z0-9]/.test( text[ index - 1 ] ) == true
-			|| ( /[a-z]/.test( text[ index - 1 ] ) == true && /[A-Z]/.test( text[ index ] ) == true ) )
+		else if( ( /[^a-zA-Z0-9]/.test( text[ index - 1 ] ) == true )
+			|| ( ( /[a-z]/.test( text[ index - 1 ] ) == true )
+				&& ( /[A-Z]/.test( text[ index ] ) == true ) ) )
 		{
 			score += 20;
 		}
@@ -517,7 +518,7 @@ function saveExpandedState()
 	{
 		const children = row.nextElementSibling;
 
-		if( children != null && children.classList.contains( 'tree-children' ) == true )
+		if( ( children != null ) && ( children.classList.contains( 'tree-children' ) == true ) )
 		{
 			expandedState.set( row.dataset.expansionKey, children.hidden == false );
 		}
@@ -538,7 +539,7 @@ function findActiveSymbol( items, position )
 		const endsAfter = symbol.rangeEndLine > position.line ||
 			( symbol.rangeEndLine === position.line && symbol.rangeEndCharacter >= position.character );
 
-		if( startsBefore == true && endsAfter == true )
+		if( ( startsBefore == true ) && ( endsAfter == true ) )
 		{
 			result = findActiveSymbol( symbol.children, position ) || symbol;
 		}
@@ -597,7 +598,7 @@ function expandAncestors( row )
 {
 	let parent = row.parentElement;
 
-	while( parent != null && parent !== outline )
+	while( ( parent != null ) && ( parent !== outline ) )
 	{
 		// Reveal the child list and update its associated toggle control
 		if( parent.classList.contains( 'tree-children' ) == true )
@@ -625,7 +626,8 @@ function setAllExpanded( expanded )
 	{
 		const children = row.nextElementSibling;
 
-		if( children == null || children.classList.contains( 'tree-children' ) == false )
+		if( ( children == null )
+			|| ( children.classList.contains( 'tree-children' ) == false ) )
 		{
 			continue;
 		}
@@ -735,7 +737,8 @@ function showContextMenu( event, row, symbol )
 		button.dataset.action = action;
 
 		// Call Hierarchy is available only for callable symbols
-		if( action == 'call-hierarchy' && [ 5, 8, 11 ].includes( symbol.kind ) == false )
+		if( ( action == 'call-hierarchy' )
+			&& ( [ 5, 8, 11 ].includes( symbol.kind ) == false ) )
 		{
 			button.disabled = true;
 		}
@@ -744,7 +747,7 @@ function showContextMenu( event, row, symbol )
 		{
 			event.stopPropagation();
 
-			if( action == 'copy-names' || action == 'copy-qualified-names' )
+			if( ( action == 'copy-names' ) || ( action == 'copy-qualified-names' ) )
 			{
 				const selectedRows = Array.from( outline.querySelectorAll( '.tree-row.clickable' ) )
 					.filter( row => selectedKeys.has( row.dataset.symbolKey ) );
@@ -758,7 +761,7 @@ function showContextMenu( event, row, symbol )
 
 				vscode.postMessage( { type: 'copy', names } );
 			}
-			else if( action == 'references' || action == 'call-hierarchy' )
+			else if( ( action == 'references' ) || ( action == 'call-hierarchy' ) )
 			{
 				vscode.postMessage( { type: action, uri: documentUri, line: symbol.line, character: symbol.character } );
 			}
@@ -922,7 +925,7 @@ function createTreeItem( symbol, parentKey = '', siblingIndex = 0, parentQualifi
 		const rows = Array.from( outline.querySelectorAll( '.tree-row.clickable' ) )
 			.filter( row => row.getClientRects().length > 0 );
 
-		if( event.shiftKey == true && selectionAnchor != '' )
+		if( ( event.shiftKey == true ) && ( selectionAnchor != '' ) )
 		{
 			const anchorIndex  = rows.findIndex( item => item.dataset.symbolKey === selectionAnchor );
 			const currentIndex = rows.indexOf( row );
@@ -1087,7 +1090,7 @@ function renderOutlineResults( filtered, query, filterError = '' )
 	}
 
 	// Display a notice when the outline has been truncated
-	if( filtered.length > 0 && outlineStatus != '' )
+	if( ( filtered.length > 0 ) && ( outlineStatus != '' ) )
 	{
 		const notice = document.createElement( 'li' );
 
@@ -1240,11 +1243,11 @@ outline.addEventListener( 'keydown', event =>
 		{
 			search.setRangeText( '', start, end, 'end' );
 		}
-		else if( event.key == 'Backspace' && start > 0 )
+		else if( ( event.key == 'Backspace' ) && ( start > 0 ) )
 		{
 			search.setRangeText( '', start - 1, start, 'end' );
 		}
-		else if( event.key == 'Delete' && end < search.value.length )
+		else if( ( event.key == 'Delete' ) && ( end < search.value.length ) )
 		{
 			search.setRangeText( '', end, end + 1, 'end' );
 		}
@@ -1571,7 +1574,7 @@ document.addEventListener( 'click', event =>
 // Close the popup when pressing Escape
 document.addEventListener( 'keydown', event =>
 {
-	if( event.key == 'Escape' && historyPopup.hidden == false )
+	if( ( event.key == 'Escape' ) && ( historyPopup.hidden == false ) )
 	{
 		closeFilterHistory();
 

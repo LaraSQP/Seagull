@@ -23,8 +23,8 @@ const DEFAULT_CATEGORY_ORDER =
 export async function activate( context: vscode.ExtensionContext )
 {
 	// Offer to add the default settings to the workspace once
-	if( vscode.workspace.workspaceFolders != null &&
-		context.globalState.get<boolean>( "seagull.offerMade" ) != true )
+	if( ( vscode.workspace.workspaceFolders != null )
+		&& ( context.globalState.get<boolean>( 'seagull.offerMade' ) != true ) )
 	{
 		const configuration = vscode.workspace.getConfiguration();
 
@@ -37,8 +37,8 @@ export async function activate( context: vscode.ExtensionContext )
 		);
 
 		// Only offer the setup if at least one setting is missing
-		if( categoryOrderSetting?.workspaceValue === undefined ||
-			hidePropertiesAndFieldsSetting?.workspaceValue === undefined )
+		if( ( categoryOrderSetting?.workspaceValue === undefined )
+			|| ( hidePropertiesAndFieldsSetting?.workspaceValue === undefined ) )
 		{
 			// Ask the user - the result is undefined if the popup is closed with X
 			const choice = await vscode.window.showInformationMessage(
@@ -142,8 +142,8 @@ export async function activate( context: vscode.ExtensionContext )
 			}
 
 			// Stop if another inspection has started or the document changed
-			if( currentInspection !== inspectionId ||
-				vscode.window.activeTextEditor?.document.uri.toString() !== documentUri )
+			if( ( currentInspection !== inspectionId )
+				|| ( vscode.window.activeTextEditor?.document.uri.toString() !== documentUri ) )
 			{
 				return;
 			}
@@ -241,9 +241,9 @@ export async function activate( context: vscode.ExtensionContext )
 		const editor = vscode.window.activeTextEditor;
 
 		// Only monitor changes to the active file
-		if( editor == null ||
-			event.document.uri.scheme !== 'file' ||
-			event.document.uri.toString() !== editor.document.uri.toString() )
+		if( ( editor == null )
+			|| ( event.document.uri.scheme !== 'file' )
+			|| ( event.document.uri.toString() !== editor.document.uri.toString() ) )
 		{
 			return;
 		}
@@ -259,8 +259,8 @@ export async function activate( context: vscode.ExtensionContext )
 		{
 			const activeEditor = vscode.window.activeTextEditor;
 
-			if( activeEditor != null &&
-				activeEditor.document.uri.toString() === event.document.uri.toString() )
+			if( ( activeEditor != null )
+				&& ( activeEditor.document.uri.toString() === event.document.uri.toString() ) )
 			{
 				void inspectSymbols( activeEditor );
 			}
@@ -317,7 +317,8 @@ function getCategoryOrder( configuration: vscode.WorkspaceConfiguration ): strin
 
 	const validOrder = Array.isArray( savedOrder )
 		? savedOrder.filter( ( category ): category is string =>
-			typeof category === 'string' && DEFAULT_CATEGORY_ORDER.includes( category ) )
+			( typeof category === 'string' )
+			&& ( DEFAULT_CATEGORY_ORDER.includes( category ) ) )
 		: [];
 
 	return [
