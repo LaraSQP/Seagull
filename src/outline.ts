@@ -124,11 +124,14 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 			}
 			else if( typeof message.text === 'string' )
 			{
-				if( message.command === 'debug' )
+				if( message.type === 'debug' )
 				{
 					HandleWebviewDebug( message.text );
 				}
-				else if( ( message.type === 'remember-filter' )
+			}
+			else if( typeof message.value === 'string' )
+			{
+				if( ( message.type === 'remember-filter' )
 					&& ( this.filterHistoryEnabled == true ) )
 				{
 					const query = message.value.trim();
