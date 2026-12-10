@@ -259,14 +259,14 @@ function filterImplementationDetails( items )
 		const isPropertyOrField    = ( symbol.kind == 6 ) || ( symbol.kind == 7 );
 
 		const hide = ( current.inCallableScope == true )
-			&& ( ( isVariableOrConstant )
-				|| ( ( hidePropertiesAndFields == true ) && ( isPropertyOrField ) ) );
+			&& ( ( isVariableOrConstant == true )
+				|| ( ( hidePropertiesAndFields == true ) && ( isPropertyOrField == true ) ) );
 
 		stack.push( {
 			items           : symbol.children,
 			index           : 0,
 			output          : [],
-			inCallableScope : current.inCallableScope || isCallable,
+			inCallableScope : ( current.inCallableScope == true ) || ( isCallable == true ),
 			parentOutput    : current.output,
 			symbol,
 			hide
@@ -327,7 +327,7 @@ function filterSymbols(
 				items               : symbol.children,
 				index               : 0,
 				results             : [],
-				preserveOrder       : current.preserveOrder || isCallable,
+				preserveOrder       : ( current.preserveOrder == true ) || ( isCallable == true ),
 				parent              : current,
 				parentQualifiedName : qualifiedName,
 				parentPath          : symbolPath,
@@ -533,11 +533,11 @@ function findActiveSymbol( items, position )
 	for( const symbol of items )
 	{
 		// Check whether the editor position falls within the symbol's range
-		const startsBefore = symbol.rangeStartLine < position.line ||
-			( symbol.rangeStartLine === position.line && symbol.rangeStartCharacter <= position.character );
+		const startsBefore = ( symbol.rangeStartLine < position.line )
+			|| ( ( symbol.rangeStartLine === position.line ) && ( symbol.rangeStartCharacter <= position.character ) );
 
-		const endsAfter = symbol.rangeEndLine > position.line ||
-			( symbol.rangeEndLine === position.line && symbol.rangeEndCharacter >= position.character );
+		const endsAfter = ( symbol.rangeEndLine > position.line )
+			|| ( ( symbol.rangeEndLine === position.line ) && ( symbol.rangeEndCharacter >= position.character ) );
 
 		if( ( startsBefore == true ) && ( endsAfter == true ) )
 		{
@@ -868,7 +868,7 @@ function createTreeItem( symbol, parentKey = '', siblingIndex = 0, parentQualifi
 
 	name.className = 'symbol-name';
 
-	const parameters = ( opening != -1 && closing > opening ) ? symbol.name.slice( opening + 1, closing ).trim() : '';
+	const parameters = ( ( opening != -1 ) && ( closing > opening ) ) ? symbol.name.slice( opening + 1, closing ).trim() : '';
 
 	if( parameters != '' )
 	{
@@ -1015,7 +1015,7 @@ function renderOutline()
 	const requestId      = ++regexRequestId;
 	const displaySymbols = filterImplementationDetails( symbols );
 
-	if( query != '' && searchMode == 'regex' )
+	if( ( query != '' ) && ( searchMode == 'regex' ) )
 	{
 		filterSymbolsWithWorker( query, requestId, displaySymbols ).then( result =>
 		{
@@ -1700,7 +1700,7 @@ function DebugLog( ...message )
 	{
 		vscode.postMessage( {
 			type : "debug",
-			text : message.map( value => typeof value === "string" ? value : JSON.stringify( value ) ).join( " " )
+			text : message.map( ( value => typeof value === 'string' ) ? value : JSON.stringify( value ) ).join( ' ' )
 		} );
 	}
 }

@@ -72,7 +72,7 @@ export function createOutlineSymbols( symbols: ( vscode.DocumentSymbol | vscode.
 			};
 
 		current.parent.push( item );
-		
+
 		count++;
 
 		if( ( 'children' in symbol ) && ( symbol.children.length > 0 ) )
@@ -161,12 +161,16 @@ function getSymbolCategory( kind: vscode.SymbolKind ): string
 	}
 }
 
-// Sort symbols by category, preserving source order inside callable scopes
+// Sort symbols by category and name, preserving source order inside callable scopes
 export function sortOutlineSymbols( symbols: OutlineSymbol[], categoryOrder: string[], preserveOrder = false ): OutlineSymbol[]
 {
 	const sorted = symbols.map( symbol => ( {
 		...symbol,
-		children: sortOutlineSymbols( symbol.children, categoryOrder, preserveOrder || isCallableSymbol( symbol.kind ) )
+		children: sortOutlineSymbols(
+			symbol.children,
+			categoryOrder,
+			( preserveOrder == true ) || ( isCallableSymbol( symbol.kind ) == true )
+		)
 	} ) );
 
 	// Preserve the provider's source order inside callable scopes

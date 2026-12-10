@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { createOutlineSymbols, removeRedundantRoot, sortOutlineSymbols } from './symbol';
 import { OutlineProvider } from './outline';
-import { DebugLog, InitializeDebugOutput, DisposeDebugOutput } from "./Debug";
+import { DebugLog, InitializeDebugOutput, DisposeDebugOutput } from './Debug';
 
 // Default sorting order for symbol categories
 const DEFAULT_CATEGORY_ORDER =
@@ -166,8 +166,8 @@ export async function activate( context: vscode.ExtensionContext )
 			}
 
 			// Stop if this inspection has become outdated
-			if( currentInspection !== inspectionId ||
-				vscode.window.activeTextEditor?.document.uri.toString() !== documentUri )
+			if( ( currentInspection !== inspectionId )
+				|| ( vscode.window.activeTextEditor?.document.uri.toString() !== documentUri ) )
 			{
 				return;
 			}
@@ -175,7 +175,7 @@ export async function activate( context: vscode.ExtensionContext )
 			DebugLog( `Symbols found: ${symbols?.length ?? 0}` );
 
 			// Stop retrying once symbols become available
-			if( symbols != null && symbols.length > 0 )
+			if( ( symbols != null ) && ( symbols.length > 0 ) )
 			{
 				break;
 			}

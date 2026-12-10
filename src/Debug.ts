@@ -8,7 +8,7 @@ export function InitializeDebugOutput(): void
 {
 	if( DEBUG === true )
 	{
-		output ??= vscode.window.createOutputChannel( "Seagull" );
+		output ??= vscode.window.createOutputChannel( 'Seagull' );
 	}
 }
 
@@ -25,7 +25,7 @@ export function DebugLog( ...message: string[] ): void
 {
 	if( DEBUG === true )
 	{
-		output?.appendLine( message.join( " " ) );
+		output?.appendLine( message.join( ' ' ) );
 	}
 }
 

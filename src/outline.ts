@@ -76,14 +76,9 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				this.filterHistoryEnabled = this.context.workspaceState.get<boolean>( 'seagull.filterHistoryEnabled', true );
 
 				const savedHistory = this.context.workspaceState.get<string[]>( 'seagull.filterHistory', [] );
-				const savedLimit = this.context.workspaceState.get<number>(
-					'seagull.filterHistoryLimit',
-					this.DEFAULT_FILTER_HISTORY_LIMIT
+				const savedLimit   = this.context.workspaceState.get<number>( 'seagull.filterHistoryLimit', this.DEFAULT_FILTER_HISTORY_LIMIT );
 
-				);
-
-				this.filterHistory = Array.isArray( savedHistory )
-					? savedHistory.filter( ( query ): query is string => typeof query === 'string' ) : [];
+				this.filterHistory = ( Array.isArray( savedHistory ) == true ) ? savedHistory.filter( ( query ): query is string => typeof query === 'string' ) : [];
 
 				this.filterHistoryLimit = Number.isSafeInteger( savedLimit )
 					? Math.min( 999, Math.max( 10, savedLimit ) )
@@ -100,61 +95,66 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				// Send the saved filter history and its limit to the Webview
 				this.sendFilterHistory();
 			}
-			else if( message.command === "debug" && typeof message.text === "string" )
+			else if( typeof message.value === 'boolean' )
 			{
-				HandleWebviewDebug( message.text );
-			}
-			else if( message.type === 'implementation-details' && typeof message.value === 'boolean' )
-			{
-				await this.context.workspaceState.update( 'seagull.showImplementationDetails', message.value );
-			}
-			else if( message.type === 'include-details' && typeof message.value === 'boolean' )
-			{
-				await this.context.workspaceState.update( 'seagull.includeDetails', message.value );
-			}
-			else if( message.type === 'fuzzy-search' && typeof message.value === 'boolean' )
-			{
-				await this.context.workspaceState.update( 'seagull.fuzzySearch', message.value );
-			}
-			else if( message.type === 'regex-search' && typeof message.value === 'boolean' )
-			{
-				await this.context.workspaceState.update( 'seagull.regexSearch', message.value );
-			}
-			else if( message.type === 'filter-history-enabled' && typeof message.value === 'boolean' )
-			{
-				this.filterHistoryEnabled = message.value;
-
-				await this.context.workspaceState.update( 'seagull.filterHistoryEnabled', this.filterHistoryEnabled );
-
-				this.sendFilterHistory();
-			}
-			else if( ( message.type === 'remember-filter' )
-				&& ( typeof message.value === 'string' )
-				&& ( this.filterHistoryEnabled == true ) )
-			{
-				const query = message.value.trim();
-
-				if( ( query != '' ) && ( this.filterHistory.includes( query ) == false ) )
+				if( message.type === 'implementation-details' )
 				{
-					this.filterHistory.push( query );
+					await this.context.workspaceState.update( 'seagull.showImplementationDetails', message.value );
+				}
+				else if( message.type === 'include-details' )
+				{
+					await this.context.workspaceState.update( 'seagull.includeDetails', message.value );
+				}
+				else if( message.type === 'fuzzy-search' )
+				{
+					await this.context.workspaceState.update( 'seagull.fuzzySearch', message.value );
+				}
+				else if( message.type === 'regex-search' )
+				{
+					await this.context.workspaceState.update( 'seagull.regexSearch', message.value );
+				}
+				else if( message.type === 'filter-history-enabled' )
+				{
+					this.filterHistoryEnabled = message.value;
 
-					if( this.filterHistory.length > this.filterHistoryLimit )
+					await this.context.workspaceState.update( 'seagull.filterHistoryEnabled', this.filterHistoryEnabled );
+
+					this.sendFilterHistory();
+				}
+			}
+			else if( typeof message.text === 'string' )
+			{
+				if( message.command === 'debug' )
+				{
+					HandleWebviewDebug( message.text );
+				}
+				else if( ( message.type === 'remember-filter' )
+					&& ( this.filterHistoryEnabled == true ) )
+				{
+					const query = message.value.trim();
+
+					if( ( query != '' ) && ( this.filterHistory.includes( query ) == false ) )
 					{
-						this.filterHistory.shift();
+						this.filterHistory.push( query );
+
+						if( this.filterHistory.length > this.filterHistoryLimit )
+						{
+							this.filterHistory.shift();
+						}
+
+						await this.context.workspaceState.update( 'seagull.filterHistory', this.filterHistory );
+
+						this.sendFilterHistory();
 					}
+				}
+				else if( message.type === 'delete-filter-history' )
+				{
+					this.filterHistory = this.filterHistory.filter( query => query !== message.value );
 
 					await this.context.workspaceState.update( 'seagull.filterHistory', this.filterHistory );
 
 					this.sendFilterHistory();
 				}
-			}
-			else if( ( message.type === 'delete-filter-history' ) && ( typeof message.value === 'string' ) )
-			{
-				this.filterHistory = this.filterHistory.filter( query => query !== message.value );
-
-				await this.context.workspaceState.update( 'seagull.filterHistory', this.filterHistory );
-
-				this.sendFilterHistory();
 			}
 			else if( message.type === 'clear-filter-history' )
 			{
@@ -195,7 +195,7 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 			}
 			else if( message.type === 'copy' )
 			{
-				const names = Array.isArray( message.names ) ? message.names.filter( ( name: unknown ): name is string => typeof name === 'string' ) : [];
+				const names = ( Array.isArray( message.names ) == true ) ? message.names.filter( ( name: unknown ): name is string => typeof name === 'string' ) : [];
 
 				if( names.length > 0 )
 				{
