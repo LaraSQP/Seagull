@@ -206,6 +206,7 @@ export class OutlineProvider implements vscode.WebviewViewProvider
 				}
 			}
 			else if( ( message.type === 'navigate' )
+				|| ( message.type === 'navigate-focus' )
 				|| ( message.type === 'references' )
 				|| ( message.type === 'call-hierarchy' ) )
 			{

@@ -788,6 +788,10 @@ function createTreeItem( symbol, parentKey = '', siblingIndex = 0, parentQualifi
 	const expansionKey  = `${parentKey}/${symbol.kind}                                           : ${symbol.name}:${siblingIndex}`;
 	const qualifiedName = symbol.qualifiedName ?? ( ( parentQualifiedName == '' ) ? symbol.name : `${parentQualifiedName}.${symbol.name}` );
 
+	// Store the symbol's source position for keyboard navigation
+	row.dataset.line      = symbol.line;
+	row.dataset.character = symbol.character;
+
 	row.className             = 'tree-row clickable';
 	row.tabIndex              = -1;
 	row.dataset.symbolKey     = getSymbolKey( symbol );
@@ -1266,7 +1270,10 @@ outline.addEventListener( 'keydown', event =>
 	}
 
 	// Handle symbol navigation keys
-	if( ( event.key !== 'ArrowDown' ) && ( event.key !== 'ArrowUp' ) && ( event.key !== 'Enter' ) )
+	if( ( event.key !== 'ArrowDown' )
+		&& ( event.key !== 'ArrowUp' )
+		&& ( event.key !== 'ArrowRight' )
+		&& ( event.key !== 'Enter' ) )
 	{
 		return;
 	}
@@ -1289,7 +1296,27 @@ outline.addEventListener( 'keydown', event =>
 		return;
 	}
 
-	// Arrow keys move focus without navigating the editor
+	// Right arrow navigates to the focused symbol and transfers focus to the editor
+	if( event.key === 'ArrowRight' )
+	{
+		if( current >= 0 )
+		{
+			event.preventDefault();
+
+			const row = rows[ current ];
+
+			vscode.postMessage( {
+				type: 'navigate-focus',
+				uri: documentUri,
+				line: Number( row.dataset.line ),
+				character: Number( row.dataset.character )
+			} );
+		}
+
+		return;
+	}
+
+	// Up/down arrow keys move focus without navigating the editor
 	event.preventDefault();
 
 	if( rows.length === 0 )

@@ -2,6 +2,8 @@
 
 A category-first, hierarchical code outline for VS Code that lives in the Activity Bar, with integrated search and filtering, keyboard navigation, and other useful features designed to make source code navigation faster and more straightforward.
 
+A category-first, symbol-based code outline for VS Code, presented in a dedicated Activity Bar view. Seagull organizes document symbols into configurable categories and provides integrated search, filtering, and keyboard navigation to make source code easier to explore.
+
 ### Motivation
 
 **Seagull** began as a proof of concept, exploring how VS Code's built-in Outline could be brought out of the Explorer and given a dedicated presence in the Activity Bar, making a frequently used tool more accessible.
@@ -40,13 +42,14 @@ The project has evolved naturally beyond a simple relocation, rethinking the Out
 **Filter:**
 
 - `Enter` — move focus to the first visible symbol.
-- `Up` / `Down` — move focus to the selected symbol or the first visible symbol.
-- `Shift + Up` / `Shift + Down` — browse filter history.
+- `Up` / `Down arrows` — move focus to the selected symbol or the first visible symbol.
+- `Shift + Up` / `Shift + Down arrows` — browse filter history.
 - `Escape` — clear the filter.
 
 **Outline:**
 
-- `Up` / `Down` — move focus between visible symbols without navigating the editor.
+- `Up` / `Down arrows` — move focus between visible symbols without navigating the editor.
+- `Right arrow` — navigate to the focused symbol in the editor and transfer focus to it.
 - `Enter` — activate the focused symbol.
 - `Escape` or `Shift + Tab` — return focus to the filter.
 - Typing — return focus to the filter and insert the typed character at the current cursor position.
@@ -83,7 +86,7 @@ This allows the outline to remain focused on the higher-level structure of the c
 
 - Automatically record previous searches.
 - Enable or disable history recording.
-- Browse saved searches using `Shift` + `Up` / `Down`.
+- Browse saved searches using `Shift + Up` / `Shift + Down arrows`.
 - Select a previous search from the filter history popup.
 - Delete individual entries or clear all entries.
 - Configure the maximum number of entries (10–999).
